@@ -1,0 +1,48 @@
+<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Compás · Planificador de exámenes</title>
+<header id=top>
+<button class=logo onclick="goHome()" aria-label="Compás · Inicio"><svg width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#2157ce"/><path d="M30 8 24 24 9 32 15 15Z" fill="#96f4db"/><path d="M30 8 15 15 24 24Z" fill="white"/><circle cx="19.5" cy="19.5" r="3" fill="#2054bf"/></svg>Compás</button>
+<details class=files onclick="if(event.target.closest('button'))this.open=false"><summary>☰ &nbsp; Opciones ⌄</summary><div>
+<button onclick="goHome()">Inicio y mis planes</button>
+<button onclick="createPlan()">Crear plan</button>
+<button data-plan onclick="manualSave()">Guardar plan</button>
+<button data-plan onclick="setup(true)">Editar plan</button>
+<button data-plan onclick="settings()">Configuración</button>
+<button onclick="choosePlan()">Importar plan (.json)</button>
+<button data-plan onclick="backup()">Exportar plan (.json)</button>
+<button data-plan onclick="if(leaveBudget())importAvailability()">Importar huecos (.ics)</button>
+<button data-plan onclick="if(leaveBudget())blockDays()">No puedo estudiar unos días</button>
+<button data-plan onclick="if(leaveBudget())addStudy()">Añadir estudio hecho</button>
+<button id=exportIcs onclick="exportCalendar()">Exportar calendario (.ics)</button>
+<button data-plan class=deletePlan onclick="deletePlan(library.get(activeId))">Borrar plan</button>
+</div></details><input hidden type=file id=upload accept=".json">
+</header>
+<div id=home>
+<div class=hero><div><b>PLANIFICADOR DE EXÁMENES</b>
+<h1>Tu estudio,<br><span>día a día.</span></h1>
+<p>Indica tus exámenes, tus horas libres y el tiempo que necesitas para cada tema. Compás organiza tu calendario.</p>
+<button onclick="createPlan()">＋ &nbsp; Crear planificación</button></div>
+<svg viewBox="0 0 380 320" aria-hidden="true">
+<circle cx="190" cy="160" r="154" fill="#ffffff0c"/><circle cx="190" cy="160" r="140" fill="none" stroke="#90cfff" stroke-dasharray="4 9"/>
+<g transform="rotate(-9 190 160)">
+<rect x="68" y="61" width="254" height="214" rx="24" fill="#102e66"/>
+<rect x="60" y="50" width="254" height="214" rx="24" fill="#fff"/>
+<path d="M60 106V74Q60 50 84 50H290Q314 50 314 74V106Z" fill="#7eaaff"/>
+<path d="M107 38v32M267 38v32" stroke="#122e60" stroke-width="14" stroke-linecap="round"/>
+<rect x="80" y="125" width="36" height="32" rx="8" fill="#e3edff"/><rect x="124" y="125" width="36" height="32" rx="8" fill="#ffbd64"/><rect x="168" y="125" width="36" height="32" rx="8" fill="#e3edff"/><rect x="212" y="125" width="36" height="32" rx="8" fill="#e3edff"/><rect x="256" y="125" width="36" height="32" rx="8" fill="#91ead4"/><rect x="80" y="166" width="36" height="32" rx="8" fill="#e3edff"/><rect x="124" y="166" width="36" height="32" rx="8" fill="#e3edff"/><rect x="168" y="166" width="36" height="32" rx="8" fill="#2360de"/><rect x="212" y="166" width="36" height="32" rx="8" fill="#e3edff"/><rect x="256" y="166" width="36" height="32" rx="8" fill="#e3edff"/><rect x="80" y="207" width="36" height="32" rx="8" fill="#91ead4"/><rect x="124" y="207" width="36" height="32" rx="8" fill="#e3edff"/><rect x="168" y="207" width="36" height="32" rx="8" fill="#e3edff"/><rect x="212" y="207" width="36" height="32" rx="8" fill="#ffbd64"/><rect x="256" y="207" width="36" height="32" rx="8" fill="#e3edff"/>
+<path d="m177 182 6 6 12-14" stroke="white" fill="none" stroke-width="4" stroke-linecap="round"/></g>
+<circle cx="296" cy="234" r="49" fill="#0c275e" opacity=".3"/><circle cx="292" cy="227" r="48" fill="#92f0d9"/><path d="m270 227 15 15 29-32" stroke="#143768" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path fill="#ffd47e" d="M40 23q0 26 24 26-24 0-24 26 0-26-24-26 24 0 24-26M344 108q0 18 18 18-18 0-18 18 0-18-18-18 18 0 18-18"/>
+</svg></div>
+<div class="row library"><h2>Mis planes</h2><button onclick="choosePlan()">Importar plan</button></div>
+<div id=plans>Buscando planes guardados…</div>
+<small id=storageNote></small>
+</div>
+<div id=workspace hidden>
+<small id=modeHint role=status></small><div class=row><h2 id=title></h2><button onclick="setup(true)">Editar plan</button></div>
+<div id=steps></div><article id=summaryBar></article><div class=metrics id=stats></div><nav id=tabs aria-label="Secciones del plan"></nav><div id=alerts></div><main id=view></main><div id=walk></div><footer id=message role=status></footer></div>
+<div id=toast role=status hidden></div>
+<dialog id=loading aria-label="Preparando calendario">Organizando tu calendario…</dialog>
+<dialog id=popup><form id=editor></form></dialog>
+<script type="module" src="/src/main.js"></script></html>
+
+

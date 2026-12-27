@@ -1,0 +1,25 @@
+{
+  "name": "compas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "tipos": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "vite build && node pruebas/navegador.mjs && node pruebas/pwa.mjs",
+    "comprobar": "npm run tipos && npm test && npm run e2e"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Planificador de periodos de exámenes"
+}
