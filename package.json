@@ -7,7 +7,7 @@
     "build": "vite build",
     "tipos": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "vite build && node pruebas/navegador.mjs",
+    "e2e": "vite build && node pruebas/navegador.mjs && node pruebas/pwa.mjs",
     "comprobar": "npm run tipos && npm test && npm run e2e"
   },
   "devDependencies": {

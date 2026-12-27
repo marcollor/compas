@@ -9,6 +9,7 @@ import {estado} from './estado'
 import {activityNames,normalizePlan} from './modelo/plan'
 import {options} from './pantallas/inicio'
 import {publicar} from './puente'
+import {registrarPwa} from './pwa/registrar'
 import {iniciarHistorial} from './almacenamiento/historial'
 import {iniciarBiblioteca} from './almacenamiento/biblioteca'
 import {iniciarAsistente} from './pantallas/asistente'
@@ -46,3 +47,4 @@ iniciarImportarJson()
 resetHistory()
 options()
 estado.ready=initialize()
+registrarPwa()

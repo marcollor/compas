@@ -8,5 +8,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src/modelo", "src/planificador"]
+  "include": ["src/modelo", "src/planificador", "src/pwa"]
 }
