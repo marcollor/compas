@@ -1,0 +1,13 @@
+node_modules/
+dist/
+pruebas/capturas/
+.env*
+.claude/
+
+# Datos personales: nunca se suben
+/datos/
+/calendarios/
+/archivo/
+estudio*.json
+*.ics
+!pruebas/datos/disponibilidad.ics
