@@ -27,11 +27,12 @@ El plan se calcula en otro hilo dos segundos después del último cambio; mientr
 
 ## Google Calendar
 
-«Sincronizar» copia las sesiones pendientes y los exámenes del plan abierto a un calendario llamado «Compás», en la cuenta de Google que elijas en ese momento. Va en un solo sentido: lo que cambies en Google se sobrescribe. Para verlo sin poder editarlo, usa una cuenta aparte y comparte ese calendario con tu cuenta habitual con «Ver todos los detalles».
+«Sincronizar» copia lo ya estudiado (marcado con ✅, a la hora apuntada), las sesiones pendientes y los exámenes del plan abierto a un calendario llamado «Compás», en la cuenta de Google que elijas en ese momento. Va en un solo sentido: lo que cambies en Google se sobrescribe. Para verlo sin poder editarlo, usa una cuenta aparte y comparte ese calendario con tu cuenta habitual con «Ver todos los detalles».
 
 - Solo funciona en la versión web (HTTPS), no al abrir el archivo con doble clic.
 - El calendario refleja un plan: el último sincronizado. Antes de sustituir lo que envió otro dispositivo u otro plan, avisa.
-- Las sesiones que ya han terminado no se borran.
+- El estudio hecho sigue a sus correcciones y borrados. El de otros planes (otro nombre o fecha de inicio) se conserva.
+- Las sesiones pasadas que no se registraron desaparecen. Lo anotado sin hora, por ejemplo en Presupuesto, no aparece.
 - Permisos: crear calendarios propios y gestionar sus eventos (`calendar.app.created`) y ver la lista de calendarios (`calendar.calendarlist.readonly`), para encontrar el de Compás desde otro dispositivo.
 - El ID de cliente OAuth está en `src/sincronizacion/config.ts`. Es público; no hay ningún secreto.
 

@@ -2,7 +2,7 @@
 // Sin red ni pantalla.
 import {clock,day} from '../modelo/utiles'
 
-export interface Actividad {id: string, d: string, a: number, b: number, name: string, description: string}
+export interface Actividad {id: string, d: string, a: number, b: number, name: string, description: string, tipo?: 'hecho' | 'examen'}
 export interface Evento {
   id: string
   status: string
@@ -10,20 +10,23 @@ export interface Evento {
   description: string
   start: {dateTime: string, timeZone: string}
   end: {dateTime: string, timeZone: string}
-  extendedProperties: {private: {compas: string, huella: string, fin: string}}
+  extendedProperties: {private: {compas: string, huella: string, fin: string, tipo: string, plan: string}}
 }
 
 // Google admite como identificador 0-9 y a-v: el hexadecimal sirve.
-async function resumen(texto: string) {
+export async function resumen(texto: string) {
   const bytes = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(texto))
   return Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2, '0')).join('')
 }
 const momento = (d: string, m: number) => day(d, Math.floor(m / 1440)) + 'T' + clock(m % 1440)
 
-/** El identificador depende de día, hora y asignatura: repetir la sincronización no duplica. */
-export function aEventos(actividades: Actividad[], zona: string): Promise<Evento[]> {
+/** El identificador depende de día, hora y asignatura: repetir la sincronización no duplica.
+ *  `plan` distingue el registro de un plan del de otro. */
+export function aEventos(actividades: Actividad[], zona: string, plan = ''): Promise<Evento[]> {
   return Promise.all(actividades.map(async x => {
     const inicio = momento(x.d, x.a), fin = momento(x.d, x.b)
+    const tipo = x.tipo ?? 'sesion'
+    const contenido = [inicio, fin, zona, x.name, x.description, ...(tipo === 'hecho' ? [plan] : [])]
     return {
       id: await resumen('compas|' + x.id),
       status: 'confirmed',
@@ -31,13 +34,14 @@ export function aEventos(actividades: Actividad[], zona: string): Promise<Evento
       description: x.description,
       start: {dateTime: inicio + ':00', timeZone: zona},
       end: {dateTime: fin + ':00', timeZone: zona},
-      extendedProperties: {private: {compas: '1', huella: await resumen(JSON.stringify([inicio, fin, zona, x.name, x.description])), fin}},
+      extendedProperties: {private: {compas: '1', huella: await resumen(JSON.stringify(contenido)), fin, tipo, plan}},
     }
   }))
 }
 
-/** `ahora` es AAAA-MM-DDTHH:MM local. Lo que ya terminó no se borra. */
-export function comparar(deseados: Evento[], actuales: any[], ahora: string) {
+/** El calendario refleja las sesiones pendientes del plan y guarda lo ya estudiado.
+ *  `ahora` es AAAA-MM-DDTHH:MM local. */
+export function comparar(deseados: Evento[], actuales: any[], ahora: string, plan = '') {
   const antes = new Map(actuales.map(e => [e.id, e]))
   const quedan = new Set(deseados.map(e => e.id))
   const crear: Evento[] = [], cambiar: Evento[] = []
@@ -48,10 +52,15 @@ export function comparar(deseados: Evento[], actuales: any[], ahora: string) {
     else if (previo.status === 'cancelled') cambiar.push(evento)
     else if (previo.extendedProperties?.private?.huella !== evento.extendedProperties.private.huella) cambiar.push(evento)
   }
-  const borrar: string[] = actuales
-    .filter(e => e.status !== 'cancelled' && !quedan.has(e.id) && (e.extendedProperties?.private?.fin ?? '') > ahora)
-    .map(e => e.id)
-  return {crear, cambiar, borrar}
+  const sobran = actuales.filter(e => {
+    if (e.status === 'cancelled' || quedan.has(e.id)) return false
+    const x = e.extendedProperties?.private ?? {}
+    // El registro de otro plan se conserva; los exámenes que ya pasaron, también.
+    if (x.tipo === 'hecho') return x.plan === plan
+    if (x.tipo === 'examen' || e.summary?.includes(' Examen · ')) return (x.fin ?? '') > ahora
+    return true
+  })
+  return {crear, cambiar, borrar: sobran.map(e => e.id as string), hechasBorradas: sobran.filter(e => e.extendedProperties?.private?.tipo === 'hecho').length}
 }
 
 /** Quién escribió por última vez; va en la descripción del calendario. */

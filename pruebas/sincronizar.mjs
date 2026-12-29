@@ -73,6 +73,18 @@ try{
  await pc.sincronizar();await pc.texto('ya está al día')
  assert.equal(google.eventos.size,total)
 
+ // lo estudiado se envía, sigue a sus correcciones y desaparece al borrarlo
+ const hechos=()=>[...google.eventos.values()].filter(e=>e.extendedProperties.private.tipo==='hecho'&&e.status!=='cancelled')
+ const antesHecho=hechos().length
+ await pc.page.evaluate(async()=>{const {estado}=await import('/src/estado.js');const t=estado.p.tasks[0];estado.p.log.push({id:t.id,d:'2030-04-02',a:420,b:450,m:30,manual:true});render()})
+ const actualizar=async()=>{await pc.sincronizar();await pc.texto('Listo:')}
+ await actualizar()
+ assert.equal(hechos().length,antesHecho+1)
+ assert.ok(hechos().some(e=>e.summary.startsWith('✅')&&e.start.dateTime==='2030-04-02T07:00:00'))
+ await pc.page.evaluate(async()=>{const {estado}=await import('/src/estado.js');estado.p.log.pop();render()})
+ await actualizar()
+ assert.equal(hechos().length,antesHecho)
+
  const movil=await dispositivo('Mozilla/5.0 (Linux; Android 15) Mobile')
  const [primero]=google.eventos.values()
  primero.extendedProperties.private.huella='distinta'
@@ -81,7 +93,7 @@ try{
  assert.equal(google.escrituras,antes)
  await movil.page.getByRole('button',{name:'Actualizar calendario'}).click()
  await movil.texto('Listo:')
- assert.equal(google.eventos.size,total,'no duplica')
+ assert.equal([...google.eventos.values()].filter(e=>e.status!=='cancelled').length,total,'no duplica')
 
  await pc.page.route('https://www.googleapis.com/**',r=>r.fulfill({status:401,contentType:'application/json',body:'{}'}))
  await pc.sincronizar();await pc.texto('Google respondió 401')

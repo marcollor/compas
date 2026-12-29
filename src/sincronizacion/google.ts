@@ -1,5 +1,5 @@
 // Acceso a Google desde el navegador. El permiso vive solo en memoria.
-import {aEventos, comparar, escribirMarca, esDeCompas, leerMarca, type Actividad, type Marca} from './eventos'
+import {aEventos, comparar, escribirMarca, esDeCompas, leerMarca, resumen, type Actividad, type Marca} from './eventos'
 
 const PERMISOS = ['https://www.googleapis.com/auth/calendar.app.created', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly']
 const API = 'https://www.googleapis.com/calendar/v3/'
@@ -68,16 +68,17 @@ async function listar(token: string, ruta: string) {
 const de = (id: string) => 'calendars/' + encodeURIComponent(id)
 
 /** Lee la cuenta y prepara los cambios, sin escribir nada. */
-export async function preparar(token: string, actividades: Actividad[], zona: string, ahora: string) {
+export async function preparar(token: string, actividades: Actividad[], zona: string, ahora: string, plan: string) {
   const lista = await listar(token, 'users/me/calendarList?maxResults=250')
   const cuenta: string = lista.find(c => c.primary)?.id ?? 'desconocida'
   const calendario = lista.find(c => c.accessRole === 'owner' && esDeCompas(c.description))
   const actuales = calendario ? await listar(token, de(calendario.id) + '/events?maxResults=2500&showDeleted=true&privateExtendedProperty=compas%3D1') : []
+  const clave = await resumen(plan)
   return {
     cuenta,
     calendario: calendario?.id as string | undefined,
     marca: calendario ? leerMarca(calendario.description) : null,
-    ...comparar(await aEventos(actividades, zona), actuales, ahora),
+    ...comparar(await aEventos(actividades, zona, clave), actuales, ahora, clave),
   }
 }
 export type Cambios = Awaited<ReturnType<typeof preparar>>

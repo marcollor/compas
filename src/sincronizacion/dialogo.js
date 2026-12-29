@@ -1,5 +1,5 @@
 import {estado} from '../estado'
-import {calendarEntries} from '../intercambio/exportar-ics'
+import {calendarEntries,doneEntries} from '../intercambio/exportar-ics'
 import {btn} from '../interfaz/dialogo'
 import {esc} from '../modelo/utiles'
 import {upToDate} from '../pantallas/principal'
@@ -37,7 +37,7 @@ export async function syncGoogle(){
  if(popup.open)inicio()
 }
 function inicio(){
- mostrar('<p>Copia las sesiones pendientes y los exámenes de «'+esc(estado.p.name)+'» al calendario «Compás» de la cuenta que elijas. Lo que cambies en Google se sobrescribe.</p>'+(estado.result.critical.length?'<p class=critical>Alerta crítica · El plan tiene incidencias. Revisa los avisos antes de sincronizar.</p>':''),'Elegir cuenta y sincronizar',conectar)
+ mostrar('<p>Copia lo estudiado, las sesiones pendientes y los exámenes de «'+esc(estado.p.name)+'» al calendario «Compás» de la cuenta que elijas. Lo que cambies en Google se sobrescribe.</p>'+(estado.result.critical.length?'<p class=critical>Alerta crítica · El plan tiene incidencias. Revisa los avisos antes de sincronizar.</p>':''),'Elegir cuenta y sincronizar',conectar)
 }
 async function conectar(){
  // La petición a Google sale antes de cualquier espera, dentro del clic.
@@ -51,7 +51,9 @@ async function conectar(){
   const plan={id:estado.activeId,nombre:estado.p.name}
   mostrar('<p role=status>Comparando con el calendario…</p>')
   bloquear(true)
-  const cambios=await preparar(token,calendarEntries(estado.p,estado.result.blocks),zona,ahora)
+  const cambios=await preparar(token,[...calendarEntries(estado.p,estado.result.blocks),...doneEntries(estado.p)],zona,ahora,
+   // nombre e inicio viajan con el .json: el mismo plan en otro dispositivo es el mismo registro
+   estado.p.name+'|'+estado.p.start)
   bloquear(false)
   revisar(token,cambios,plan,zona)
  }catch(e){fallo(e)}
@@ -66,7 +68,7 @@ function revisar(token,cambios,plan,zona){
  if(!calendario)aviso='<p>Se creará el calendario «Compás» en esta cuenta, con '+cuantas(cambios.crear.length,'evento','eventos')+'. Comprueba que es la cuenta que quieres usar para Compás.</p>'
  else if(!total)return mostrar(cabecera+'<p role=status>El calendario ya está al día.</p>')
  else if(marca?.dispositivo!==yo.dispositivo||marca?.plan!==plan.id)
-  aviso='<p class=warn>La última sincronización fue '+(!marca?'de origen desconocido':(marca.dispositivo===yo.dispositivo?'desde este dispositivo':'desde otro dispositivo ('+esc(marca.tipo)+')')+', con el plan «'+esc(marca.nombre)+'», el '+esc(new Date(marca.cuando).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})))+'. Si continúas, el calendario quedará como el plan abierto aquí: '+resumen(cambios)+'.</p>'
+  aviso='<p class=warn>La última sincronización fue '+(!marca?'de origen desconocido':(marca.dispositivo===yo.dispositivo?'desde este dispositivo':'desde otro dispositivo ('+esc(marca.tipo)+')')+', con el plan «'+esc(marca.nombre)+'», el '+esc(new Date(marca.cuando).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})))+'. Si continúas, el calendario quedará como el plan abierto aquí: '+resumen(cambios)+'.'+(cambios.hechasBorradas?' <b>Se borrarán '+cuantas(cambios.hechasBorradas,'registro','registros')+' de estudio hecho que no están en este plan.</b>':'')+'</p>'
  const escribir=async()=>{
   mostrar(cabecera+'<p role=status id=syncProgress>Escribiendo en el calendario…</p>')
   bloquear(true)
