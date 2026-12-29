@@ -33,14 +33,23 @@ export function pedirPermiso(cliente: string): Promise<string> {
   })
 }
 
+// Google admite 600 peticiones por minuto y usuario. Si avisa de que van demasiadas, esperan todas.
+const A_LA_VEZ = 6, REINTENTOS = 7
+let pausa: Promise<unknown> = Promise.resolve()
+const esperar = (ms: number) => new Promise(ok => setTimeout(ok, ms))
+
 async function llamar(token: string, metodo: string, ruta: string, cuerpo?: unknown): Promise<any> {
   for (let intento = 0; ; intento++) {
+    await pausa
     const r = await fetch(API + ruta, {method: metodo, headers: {Authorization: 'Bearer ' + token, ...(cuerpo ? {'Content-Type': 'application/json'} : {})}, body: cuerpo ? JSON.stringify(cuerpo) : undefined})
     if (r.ok) return r.status === 204 ? null : r.json()
     const detalle = await r.json().catch(() => null)
     const motivo: string = detalle?.error?.errors?.[0]?.reason ?? ''
-    if (intento < 5 && (r.status === 429 || r.status >= 500 || /rateLimit/i.test(motivo))) {
-      await new Promise(ok => setTimeout(ok, 1000 * 2 ** intento))
+    const demasiadas = r.status === 429 || /rateLimit/i.test(motivo)
+    if (intento < REINTENTOS && (demasiadas || r.status >= 500)) {
+      const espera = Math.min(32000, 1000 * 2 ** intento) + Math.random() * 1000
+      if (demasiadas) pausa = Promise.all([pausa, esperar(espera)])
+      else await esperar(espera)
       continue
     }
     throw Object.assign(new Error('Google respondió ' + r.status + (detalle?.error?.message ? ': ' + detalle.error.message : '')), {estado: r.status})
@@ -85,18 +94,32 @@ export async function aplicar(token: string, cambios: Cambios, marca: Marca, zon
   const total = cambios.crear.length + cambios.cambiar.length + cambios.borrar.length
   let hechos = 0
   const paso = () => avance(++hechos, total)
-  for (const e of cambios.crear) {
-    try { await llamar(token, 'POST', eventos, e) }
-    catch (error: any) {
-      if (error.estado !== 409) throw error
-      await llamar(token, 'PUT', eventos + '/' + e.id, e)
+  // Cada tarea toca un evento distinto, así que pueden ir en paralelo.
+  const tareas = [
+    ...cambios.crear.map(e => async () => {
+      try { await llamar(token, 'POST', eventos, e) }
+      catch (error: any) {
+        if (error.estado !== 409) throw error
+        await llamar(token, 'PUT', eventos + '/' + e.id, e)
+      }
+    }),
+    ...cambios.cambiar.map(e => async () => { await llamar(token, 'PUT', eventos + '/' + e.id, e) }),
+    ...cambios.borrar.map(borrado => async () => {
+      try { await llamar(token, 'DELETE', eventos + '/' + borrado) }
+      catch (error: any) { if (error.estado !== 410) throw error }
+    }),
+  ]
+  await enParalelo(tareas.map(tarea => async () => { await tarea(); paso() }), A_LA_VEZ)
+}
+
+/** Ante el primer error no empieza más, y termina cuando las que iban en curso han acabado. */
+export async function enParalelo(tareas: (() => Promise<void>)[], aLaVez: number) {
+  let siguiente = 0, fallo: unknown = null
+  await Promise.all(Array.from({length: Math.min(aLaVez, tareas.length)}, async () => {
+    while (!fallo && siguiente < tareas.length) {
+      try { await tareas[siguiente++]() }
+      catch (error) { fallo ??= error }
     }
-    paso()
-  }
-  for (const e of cambios.cambiar) { await llamar(token, 'PUT', eventos + '/' + e.id, e); paso() }
-  for (const borrado of cambios.borrar) {
-    try { await llamar(token, 'DELETE', eventos + '/' + borrado) }
-    catch (error: any) { if (error.estado !== 410) throw error }
-    paso()
-  }
+  }))
+  if (fallo) throw fallo
 }

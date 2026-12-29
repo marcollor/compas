@@ -11,7 +11,7 @@ await servidor.listen()
 const url=servidor.resolvedUrls.local[0]
 const browser=await chromium.launch(process.env.CHROME_CHANNEL==='bundled'?{}:{channel:process.env.CHROME_CHANNEL||'chrome'})
 
-const google={calendario:null,eventos:new Map(),escrituras:0,limite:1}
+const google={calendario:null,eventos:new Map(),escrituras:0,limite:1,enCurso:0,maximo:0}
 async function api(route){
  const req=route.request(),u=new URL(req.url()),ruta=u.pathname.replace('/calendar/v3/',''),metodo=req.method()
  const cuerpo=req.postData()?req.postDataJSON():null
@@ -23,6 +23,10 @@ async function api(route){
  if(ruta==='calendars/cal'){Object.assign(google.calendario,cuerpo);return responder(google.calendario)}
  if(metodo==='GET')return responder({items:[...google.eventos.values()]})
  if(metodo==='POST'){
+  // cada escritura tarda un poco, para ver cuántas viajan a la vez
+  google.maximo=Math.max(google.maximo,++google.enCurso)
+  await new Promise(r=>setTimeout(r,100))
+  google.enCurso--
   if(google.limite){google.limite--;return responder({error:{errors:[{reason:'rateLimitExceeded'}]}},403)}
   if(google.eventos.has(cuerpo.id))return responder({error:{message:'duplicate'}},409)
   google.eventos.set(cuerpo.id,cuerpo);return responder(cuerpo)
@@ -60,6 +64,12 @@ try{
  await pc.texto('Listo:')
  const total=google.eventos.size
  assert.ok(total>0)
+ assert.ok(google.maximo>1&&google.maximo<=6,'en paralelo sin pasarse: '+google.maximo)
+ // tras recargar, lo que no ha cambiado no se vuelve a escribir
+ const escritas=google.escrituras
+ await pc.page.reload();await pc.page.locator('.planCard').first().click();await pc.page.locator('#workspace').waitFor()
+ await pc.sincronizar();await pc.texto('ya está al día')
+ assert.equal(google.escrituras,escritas)
  await pc.sincronizar();await pc.texto('ya está al día')
  assert.equal(google.eventos.size,total)
 
