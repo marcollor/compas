@@ -11,10 +11,12 @@ import {activityNames,budgetTypes} from '../modelo/plan'
 import {clock,day,esc,h,label,sum} from '../modelo/utiles'
 import {drawSteps} from './asistente'
 import {todayView} from './hoy'
-import {budgetRow,drawSummary,leaveBudget,refreshBudget,subjectFirstPicker,subjectReviewPicker} from './presupuesto'
+import {budgetRow,cancelPreview,drawSummary,leaveBudget,refreshBudget,subjectFirstPicker,subjectReviewPicker} from './presupuesto'
 import {studyPeriods} from '../planificador/auditoria'
 import {examTime,free} from '../planificador/franjas'
-import {plan} from '../planificador/optimizar'
+import {todayKept} from '../planificador/hoy'
+import {provisional} from '../planificador/provisional'
+import {channel,WAIT} from '../planificador/segundo-plano'
 import {share} from '../planificador/recortes'
 import {keepForecast} from '../seguimiento/prevision'
 import {realMinutes} from '../seguimiento/tiempo'
@@ -29,6 +31,100 @@ export function planningStart(){
  const today=todayISO()
  return estado.p.start>today?estado.p.start:today
 }
+const calculation=channel()
+let waiting=[],held
+const inputNow=()=>planningStart()+JSON.stringify(estado.p)
+export const isFresh=()=>estado.plannedInput===inputNow()
+// Sessions of day d may still change.
+export const changing=d=>!!estado.result?.stale&&(d>todayISO()||d===todayISO()&&!todayKept(estado.p,d))
+export const mark=d=>changing(d)?' data-calc':''
+function settle(error){
+ const list=waiting
+ waiting=[]
+ for(const [resolve,reject] of list)error?reject(error):resolve()
+}
+export function forgetPlan(){
+ clearTimeout(held)
+ cancelPreview()
+ calculation.cancel()
+ estado.base=estado.result=undefined
+ estado.plannedInput=null
+ workspace.classList.remove('recalc')
+ settle()
+}
+// Wait for the plan that matches what is on screen, without waiting for more changes.
+export function upToDate(){
+ if(isFresh())return Promise.resolve()
+ return new Promise((resolve,reject)=>{
+  waiting.push([resolve,reject])
+  if(calculation.key!==inputNow())render()
+  calculation.flush()
+ })
+}
+export const hurry=()=>calculation.flush()
+function receive(input,error,result){
+ clearTimeout(held)
+ if(calculation.key!==input)return
+ // The plan changed without redrawing, or a new day started.
+ if(input!==inputNow()){calculation.clear();return render()}
+ if(error){
+  calculation.clear()
+  console.error(error)
+  alerts.querySelector('.calcNote')?.replaceChildren('No se pudo calcular el plan. Exporta una copia y recarga la página.')
+  return settle(error)
+ }
+ // Do not move things under an open dialog or a drag.
+ if(!waiting.length&&(popup.open||estado.drag||estado.zoomDrag||estado.topicDrag)){
+  held=setTimeout(receive,300,input,error,result)
+  return
+ }
+ calculation.clear()
+ store(input,result)
+ // Unsaved budget edits stay on screen.
+ if(estado.tab===2&&(estado.planHistory.current.rows||view.contains(document.activeElement))){
+  workspace.classList.remove('recalc')
+  alerts.querySelector('.calcNote')?.remove()
+  refreshBudget()
+ }else{
+  // The save notice may be newer than the one render writes.
+  const hint=modeHint.textContent
+  render()
+  modeHint.textContent=hint
+ }
+ setShortage.quiet=false
+ settle()
+}
+function store(input,result){
+ result.events=calendarGroups(estado.p,result.blocks)
+ result.loggedEvents=loggedGroups()
+ estado.base=estado.result=result
+ estado.plannedInput=input
+ keepForecast()
+}
+function loggedGroups(){
+ const logs=estado.p.log.map((l,index)=>({...l,index})).sort((a,b)=>a.d.localeCompare(b.d)||a.a-b.a)
+ return calendarGroups(estado.p,logs.map(l=>({...l,s:estado.p.tasks.find(t=>t.id===l.id).s,parts:[{id:l.id,m:l.m,real:l.b-l.a,index:l.index}]})))
+}
+// Show the last result at once and calculate the new one in the background.
+function updatePlan(){
+ const input=inputNow()
+ if(input===estado.plannedInput){
+  clearTimeout(held)
+  calculation.cancel()
+  estado.result=estado.base
+  setShortage.quiet=false
+  settle()
+  return
+ }
+ if(calculation.key!==input){
+  clearTimeout(held)
+  const data={p:JSON.parse(JSON.stringify(estado.p)),today:todayISO()}
+  calculation.start(input,estado.base&&!waiting.length?WAIT:0,()=>data,(error,result)=>receive(input,error,result))
+ }
+ estado.result=provisional(estado.p,estado.base,planningStart())
+ estado.result.events=calendarGroups(estado.p,estado.result.blocks)
+ estado.result.loggedEvents=loggedGroups()
+}
 export function refreshPlanningDay(){
  if(!workspace.hidden&&!document.hidden&&estado.tab>2&&!popup.open&&!loading.open&&estado.result&&(estado.result.planningStart!==planningStart()||estado.tab===4&&!view.contains(document.activeElement)))render()
 }
@@ -36,12 +132,11 @@ export function setShortage(mode){
  estado.p.shortage=mode
  setShortage.quiet=true
  save()
- setShortage.quiet=false
  view.ownerDocument.querySelector('#shortage [aria-pressed=true]')?.focus({preventScroll:true})
 }
 export function planAdvice(){
  if(estado.result.canSpread){
-  const spread=!!estado.result.spread
+  const spread=estado.result.stale?estado.p.shortage==='spread':!!estado.result.spread
   const rows=estado.p.subjects.map((s,i)=>({s,c:estado.result.coverage[i]})).filter(x=>x.c.total&&x.s.end.slice(0,10)>=estado.result.planningStart).sort((a,b)=>a.s.end.localeCompare(b.s.end))
   const option=(mode,on,title,text)=>'<button type=button class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="setShortage(&quot;'+mode+'&quot;)"><b>'+title+'</b><small>'+text+'</small></button>'
   alerts.insertAdjacentHTML('beforeend','<section id=shortage><h3>No cabe todo · ¿Cómo repartes el recorte?</h3><div class=shortageModes>'+
@@ -54,36 +149,29 @@ export function planAdvice(){
  }
 }
 export function render(){
- clearTimeout(refreshBudget.timer)
+ cancelPreview()
  drawSteps()
  estado.types=activityNames(estado.p)
- const input=planningStart()+JSON.stringify(estado.p)
- if(input!==estado.plannedInput){
-  estado.result=estado.importedCalculation?.planningStart===planningStart()?estado.importedCalculation:plan(estado.p)
-  estado.importedCalculation=null
-  estado.result.events=calendarGroups(estado.p,estado.result.blocks)
-  const logs=estado.p.log.map((l,index)=>({...l,index})).sort((a,b)=>a.d.localeCompare(b.d)||a.a-b.a)
-  estado.result.loggedEvents=calendarGroups(estado.p,logs.map(l=>({...l,s:estado.p.tasks.find(t=>t.id===l.id).s,parts:[{id:l.id,m:l.m,real:l.b-l.a,index:l.index}]})))
-  estado.plannedInput=input
-  keepForecast()
- }
+ updatePlan()
+ const stale=!!estado.result.stale
+ workspace.classList.toggle('recalc',stale)
  let {tasks,events:blocks,warnings}=estado.result
  let total=sum(tasks.map(t=>t.m)),pending=sum(tasks.map(t=>t.m-t.done)),scheduled=sum(blocks.map(b=>b.b-b.a))
  const failed=message.textContent.startsWith('No se pudo guardar')
  modeHint.classList.toggle('unsaved',failed)
  modeHint.textContent=failed?message.textContent:'Guardado automático en este navegador'
  title.textContent=estado.p.name
- drawSummary(total,pending,scheduled)
+ drawSummary(total,pending,scheduled,stale)
  tabs.innerHTML=[[4,'Hoy'],[3,'Calendario'],[5,'Estadísticas'],[0,'Exámenes'],[1,'Disponibilidad'],[2,'Presupuesto']].map(([i,v])=>'<button data-tab='+i+' class="'+(estado.tab===i?'on':'')+'" aria-pressed="'+(estado.tab===i)+'" onclick="navigate('+i+')">'+v+'</button>').join('')
  alerts.innerHTML=warnings.map(w=>'<div class=warn>'+esc(w)+'</div>').join('')+(pending>scheduled?'<details class=warn><summary>Sin programar · '+h(pending-scheduled)+' · Revisar fechas, mínimos y repasos</summary>'+tasks.filter(t=>t.left).map(t=>esc(estado.p.subjects[t.s].name+' · '+t.topic)+' · '+estado.types[t.type]+' '+h(t.left)+'<br>').join('')+'</details>':'')
- const problems=estado.result.critical
+ const problems=estado.result.empty?[]:estado.result.critical
  if(problems.length){
   const heading='Alerta crítica · Revisa el calendario'
   alerts.insertAdjacentHTML('afterbegin','<section class=critical role=alert><b>'+heading+'</b><p>'+esc(problems[0])+'</p>'+(problems.length>1?'<details><summary>Ver más incidencias ('+(problems.length-1)+')</summary>'+problems.slice(1).map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>':'')+'<small>Revisa el presupuesto y las franjas antes de exportar.</small></section>')
   const notice=heading+'\n\n'+problems.slice(0,5).join('\n')+(problems.length>5?'\nConsulta el resto de avisos en la página.':'')
-  if(estado.tab===3&&notice!==estado.lastCritical){estado.lastCritical=notice;if(!setShortage.quiet)alert(notice)}
+  if(!stale&&estado.tab===3&&notice!==estado.lastCritical){estado.lastCritical=notice;if(!setShortage.quiet)alert(notice)}
  }
- if(estado.tab!==3||!problems.length)estado.lastCritical=''
+ if(!stale&&(estado.tab!==3||!problems.length))estado.lastCritical=''
  if(estado.tab===3)planAdvice()
  if(estado.tab>3)alerts.innerHTML=problems.length?'<div class="warn row"><span>'+(tasks.some(t=>t.left)?'No cabe todo el estudio antes de los exámenes.':'El calendario tiene incidencias.')+'</span>'+btn('Ver en el calendario','navigate(3)')+'</div>':''
  else if(warnings.length>2){
@@ -92,6 +180,7 @@ export function render(){
   list.append(...alerts.querySelectorAll('div.warn'))
   alerts.prepend(list)
  }
+ if(stale&&!estado.wizard)alerts.insertAdjacentHTML('afterbegin','<div class=calcNote role=status data-calc>'+(estado.result.empty?'Organizando tu calendario…':'Actualizando el plan…')+'</div>')
  let html=''
  if(estado.tab===0){
  html='<div class=examIntro><p>Indica la fecha, la hora y la duración de cada examen.</p><button class=on onclick=subject()>＋ Añadir examen</button></div>'
@@ -148,7 +237,7 @@ export function render(){
  let list=blocks.filter(b=>b.d===d)
  let logs=estado.result.loggedEvents.filter(l=>l.d===d)
  let available=sum(free({...estado.p,start:estado.result.planningStart,slots:studyPeriods(estado.p).periods}).filter(f=>f.d===d).map(f=>f.b-f.a))
- html+='<section><div class=row><h3>'+label(d)+'</h3>'+h(available-sum(list.map(b=>b.b-b.a)))+' libres</div>'
+ html+='<section><div class=row><h3'+mark(d)+'>'+label(d)+'</h3>'+h(available-sum(list.map(b=>b.b-b.a)))+' libres</div>'
  for(const s of estado.p.subjects.filter(s=>s.end.startsWith(d)))html+='<p class=exam><b>Examen · '+esc(s.name)+'</b> · '+examTime(s)+'</p>'
  estado.p.slots.forEach(([date,a,b],i)=>{if(date===d)html+=btn(clock(a)+' – '+clock(b)+' ✎','slot('+i+')')+' '+btn('Eliminar franja','removeSlot('+i+')')+' '})
  for(const l of logs){

@@ -20,10 +20,10 @@ import {choosePlan,createPlan,deletePlan,goHome} from './pantallas/inicio'
 import {appendBudgetRow,generateQueue,leaveBudget,refreshBudget,stepReview} from './pantallas/presupuesto'
 import {navigate,planningStart,render,setShortage} from './pantallas/principal'
 import {dropTimer,startTimer,stopTimer,toggleTimer} from './seguimiento/cronometro'
-import {addStudy,blockDays,correctLog,finish,quickDone,replanNow,skipBlock,studyInstead,unblockDay,unskip} from './seguimiento/registro'
+import {addStudy,blockDays,correctLog,finish,quickDone,reorganizeToday,replanNow,skipBlock,studyInstead,unblockDay,unskip} from './seguimiento/registro'
 
 export function publicar(){
- Object.assign(window,{addStudy,appendBudgetRow,backup,blockDays,captureBudget,changeSpan,choosePlan,correctLog,createPlan,deletePlan,dropTimer,exportCalendar,finish,generateQueue,goHome,importAvailability,inspectEntry,leaveBudget,library,manualSave,moveCalendar,navigate,newTime,openSlot,pickRange,planningStart,quickDone,refreshBudget,removeSlot,render,replanNow,resetScale,restorePlan,setShortage,settings,setup,shiftDate,skipBlock,slot,snoozeBackup,startTimer,stepReview,stopTimer,studyInstead,subject,switchCalendar,syncGoogle,todayISO,toggleTimer,unblockDay,unskip,wizardBack,wizardNext})
+ Object.assign(window,{addStudy,appendBudgetRow,backup,blockDays,captureBudget,changeSpan,choosePlan,correctLog,createPlan,deletePlan,dropTimer,exportCalendar,finish,generateQueue,goHome,importAvailability,inspectEntry,leaveBudget,library,manualSave,moveCalendar,navigate,newTime,openSlot,pickRange,planningStart,quickDone,refreshBudget,removeSlot,render,reorganizeToday,replanNow,resetScale,restorePlan,setShortage,settings,setup,shiftDate,skipBlock,slot,snoozeBackup,startTimer,stepReview,stopTimer,studyInstead,subject,switchCalendar,syncGoogle,todayISO,toggleTimer,unblockDay,unskip,wizardBack,wizardNext})
  for(const k of ["activeId","calendarMode","cursor","focusDay","monthly"])
   Object.defineProperty(window,k,{configurable:true,get:()=>estado[k],set:v=>{estado[k]=v}})
 }

@@ -17,6 +17,10 @@ Si todo cabe pero solo con tramos más largos que el máximo seguido, Compás bu
 
 En «Presupuesto», cada asignatura permite marcar columnas que hay que terminar en todos sus temas antes de empezar el resto (por ejemplo, toda la teoría antes de los ejercicios). La marca prevalece sobre la alternancia entre columnas de esa asignatura. Las demás asignaturas no cambian y los repasos siguen en su fecha.
 
+## Cambios y cálculo del plan
+
+El plan se calcula en otro hilo dos segundos después del último cambio; mientras tanto, lo que puede variar lleva un símbolo de carga. Las sesiones ya previstas para hoy no se mueven al cambiar otra cosa. Se recalculan si cambias las franjas o las pausas de hoy, o con «Recolocar desde ahora», «Recuperar hueco» o «Reorganizar hoy».
+
 ## Apuntar estudio a mano
 
 «Añadir estudio» (en «Hoy») y «＋ Estudio» (en «Calendario») apuntan cualquier actividad con su hora de inicio y de fin, aunque no hayas terminado. Si pisa algo ya registrado, pregunta antes de sustituirlo. «Hice otra cosa» cambia una sesión que ya ha empezado, y «Corregir» → «Cambiar actividad u hora» rehace un registro.

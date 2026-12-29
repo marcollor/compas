@@ -1,6 +1,7 @@
 import {entryLines,timeRuler} from './escala'
 import {todayISO} from './fechas'
 import {estado} from '../estado'
+import {changing,mark} from '../pantallas/principal'
 import {clock,day,esc,h,sum,weekday} from '../modelo/utiles'
 import {examTime} from '../planificador/franjas'
 
@@ -33,11 +34,11 @@ export function scheduleGrid(start){
  let html='<section class="planner schedule"><div class=agenda><div class=cal style="--hour:'+estado.calendarHeight+'px;grid-template-columns:'+(month?'':'55px ')+'repeat('+(month?7:days.length)+',minmax(0,1fr))">'
  if(month){
  html+=names.map(n=>'<div class=calhead>'+n+'</div>').join('')
- for(let d of days)html+='<div class="datecell '+(d.startsWith(estado.cursor.slice(0,7))?'':'off')+'"><div class=row>'+number(d)+'<small>'+total(d)+'</small></div><div class=dayEntries>'+exams(d)+list(d).map(entry).join('')+'</div></div>'
+ for(let d of days)html+='<div class="datecell '+(d.startsWith(estado.cursor.slice(0,7))?'':'off')+(changing(d)?' calcLane':'')+'"><div class=row'+mark(d)+'>'+number(d)+'<small>'+total(d)+'</small></div><div class=dayEntries>'+exams(d)+list(d).map(entry).join('')+'</div></div>'
  }else{
- html+='<div class=calhead>Hora</div>'+days.map((d,i)=>'<div class=calhead>'+names[weekday(d)]+' '+number(d)+'<small>'+total(d)+'</small>'+exams(d)+'</div>').join('')
+ html+='<div class=calhead>Hora</div>'+days.map((d,i)=>'<div class=calhead'+mark(d)+'>'+names[weekday(d)]+' '+number(d)+'<small>'+total(d)+'</small>'+exams(d)+'</div>').join('')
  html+=timeRuler(first,last)
- for(let d of days)html+='<div class=lane style="--hours:'+(last-first)+'">'+list(d).map(entry).join('')+'</div>'
+ for(let d of days)html+='<div class="lane'+(changing(d)?' calcLane':'')+'" style="--hours:'+(last-first)+'">'+list(d).map(entry).join('')+'</div>'
  }
  return html+'</div></div></section>'
 }

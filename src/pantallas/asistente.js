@@ -2,8 +2,8 @@ import {save} from '../almacenamiento/biblioteca'
 import {estado} from '../estado'
 import {clock} from '../modelo/utiles'
 import {goHome,options} from './inicio'
-import {generateQueue,leaveBudget,refreshBudget} from './presupuesto'
-import {planningStart} from './principal'
+import {generateQueue,leaveBudget} from './presupuesto'
+import {forgetPlan,planningStart,upToDate} from './principal'
 
 export const phases=['Exámenes','Disponibilidad','Presupuesto de horas']
 export function drawSteps(){
@@ -34,15 +34,16 @@ export function wizardNext(){
  window.scrollTo(0,0)
 }
 export function finishWizard(){
- clearTimeout(refreshBudget.timer)
+ forgetPlan()
  loading.showModal()
- setTimeout(()=>{
+ setTimeout(async()=>{
   try{
    estado.wizard=false
    estado.tab=3
    const first=planningStart()
    estado.cursor=estado.p.slots.map(x=>x[0]).filter(d=>d>=first).sort()[0]||first
    save()
+   await upToDate()
    window.scrollTo(0,0)
   }finally{loading.close()}
  },550)

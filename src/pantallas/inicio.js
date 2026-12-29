@@ -3,8 +3,8 @@ import {resetHistory} from '../almacenamiento/historial'
 import {estado} from '../estado'
 import {blankPlan,normalizePlan} from '../modelo/plan'
 import {esc,label} from '../modelo/utiles'
-import {leaveBudget,refreshBudget} from './presupuesto'
-import {planningStart,render} from './principal'
+import {leaveBudget} from './presupuesto'
+import {forgetPlan,planningStart,render} from './principal'
 
 export function listPlans(){
  plans.replaceChildren()
@@ -63,7 +63,7 @@ export function goHome(){
  showHome()
 }
 export function showHome(){
- clearTimeout(refreshBudget.timer)
+ forgetPlan()
  workspace.hidden=true
  home.hidden=false
  estado.activeId=null
@@ -75,7 +75,7 @@ export function showHome(){
 export function choosePlan(){
  if(workspace.hidden||leaveBudget())upload.click()
 }
-export function openPlan(item,fresh=false,calculation=null){
+export function openPlan(item,fresh=false){
  estado.activeId=item.id
  estado.p=JSON.parse(JSON.stringify(item.data))
  normalizePlan(estado.p)
@@ -87,7 +87,7 @@ export function openPlan(item,fresh=false,calculation=null){
  estado.week=0
  estado.lastCritical=''
  estado.plannedInput=null
- estado.importedCalculation=calculation
+ forgetPlan()
  home.hidden=true
  workspace.hidden=false
  message.textContent=item.failed?'No se pudo guardar. Exporta una copia.':''

@@ -4,7 +4,7 @@ import {estado} from '../estado'
 import {notify} from '../interfaz/avisos'
 import {btn,field,form,num} from '../interfaz/dialogo'
 import {clock,esc,label,mins,sum} from '../modelo/utiles'
-import {planningStart} from '../pantallas/principal'
+import {planningStart,upToDate} from '../pantallas/principal'
 import {studyPeriods} from '../planificador/auditoria'
 import {examCuts,free} from '../planificador/franjas'
 import {longTime,nowMinutes,realMinutes} from './tiempo'
@@ -60,15 +60,25 @@ export function skipBlock(i){
  const b=estado.result.events[i]
  estado.p.skips=[...(estado.p.skips||[]),{d:b.d,a:b.a,b:b.b,s:b.s}]
  save()
- notify(outcome('Sesión saltada.'),true)
+ announce('Sesión saltada.')
 }
 export function unskip(i){
- estado.p.skips.splice(i,1)
+ // A recovered gap of today has to be planned again.
+ if(estado.p.skips.splice(i,1)[0]?.d===todayISO())delete estado.p.hoy
  save()
 }
-export const outcome=text=>{
- const left=sum(estado.result.tasks.map(t=>t.left))
- return text+(left?' Quedan '+longTime(left)+' sin hueco antes de los exámenes.':' Todo sigue cabiendo antes de los exámenes.')
+// Say what happened at once and complete it when the plan is calculated.
+export function announce(text){
+ notify(text,true)
+ upToDate().then(()=>{
+  const left=sum(estado.result.tasks.map(t=>t.left))
+  notify(text+(left?' Quedan '+longTime(left)+' sin hueco antes de los exámenes.':' Todo sigue cabiendo antes de los exámenes.'),true)
+ }).catch(()=>{})
+}
+export function reorganizeToday(){
+ delete estado.p.hoy
+ save()
+ announce('Hoy reorganizado.')
 }
 // Give up the unused part of today that has already passed and replan the rest.
 export function replanNow(){
@@ -76,8 +86,9 @@ export function replanNow(){
  const lost=free({...estado.p,slots:studyPeriods(estado.p).periods}).filter(f=>f.d===d&&f.a<now).map(f=>({d,a:f.a,b:Math.min(f.b,now)}))
  if(!lost.length)return
  estado.p.skips=[...(estado.p.skips||[]),...lost]
+ delete estado.p.hoy
  save()
- notify(outcome('Plan recolocado desde las '+clock(now%1440)+'.'),true)
+ announce('Plan recolocado desde las '+clock(now%1440)+'.')
 }
 export function blockDays(){
  const today=planningStart()
@@ -88,12 +99,13 @@ export function blockDays(){
   const lost=free({...estado.p,slots:studyPeriods(estado.p).periods}).filter(f=>f.d>=from&&f.d<=to).map(({d,a,b})=>({d,a,b,day:true}))
   if(!lost.length){alert('No hay huecos libres en esos días.');return false}
   estado.p.skips=[...(estado.p.skips||[]),...lost]
-  setTimeout(()=>notify(outcome('Días bloqueados.'),true))
+  setTimeout(()=>announce('Días bloqueados.'))
  })
 }
 export function unblockDay(d){
  estado.p.skips=estado.p.skips.filter(x=>!x.day||x.d!==d)
  popup.close()
+ if(d===todayISO())delete estado.p.hoy
  save()
  notify('Día recuperado · '+label(d),true)
 }

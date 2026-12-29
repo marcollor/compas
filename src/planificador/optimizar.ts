@@ -7,8 +7,24 @@ import {interleave} from './intercalado'
 import {coverageOf,fairQuotas,share,spreadPlan} from './recortes'
 import {intervals} from './repasos'
 import {mixedSchedule} from './mezcla'
+import {stillValid,todayKept} from './hoy'
 
-export function plan(p: Plan,today=new Date().toLocaleDateString('sv-SE'),{mix=true}={}){
+export function plan(p: Plan,today=new Date().toLocaleDateString('sv-SE'),options:{mix?:boolean}={}){
+ if(!todayKept(p,today))return planDays(p,today,options)
+ // Today stays as it was: its sessions count as done and only later days change.
+ const kept=stillValid(p,p.hoy.blocks)
+ const assumed=kept.flatMap(b=>{
+  let a=b.a
+  return b.parts.map(part=>({id:part.id,d:b.d,a,b:a+=part.m,m:part.m}))
+ })
+ const result=planDays({...p,log:[...p.log,...assumed],slots:p.slots.filter(s=>s[0]!==today)},today,options)
+ result.blocks=[...kept,...result.blocks].sort((a,b)=>a.d.localeCompare(b.d)||a.a-b.a)
+ result.tasks=result.tasks.map(t=>({...t,done:(t.credit||0)+sum(p.log.filter(l=>l.id===t.id).map(l=>l.m))}))
+ result.critical=auditSchedule(p,result.blocks)
+ result.breaks=studyPeriods(p).breaks.filter(x=>x.d>=result.planningStart)
+ return result
+}
+function planDays(p: Plan,today: string,{mix=true}={}){
  const full=planFirst(p,today,mix)
  full.coverage=coverageOf(p,full.tasks)
  const active=p.subjects.map((s,i)=>i).filter(i=>full.coverage[i].total&&p.subjects[i].end.slice(0,10)>=full.planningStart)

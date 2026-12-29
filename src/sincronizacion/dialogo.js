@@ -2,7 +2,7 @@ import {estado} from '../estado'
 import {calendarEntries} from '../intercambio/exportar-ics'
 import {btn} from '../interfaz/dialogo'
 import {esc} from '../modelo/utiles'
-import {planningStart,render} from '../pantallas/principal'
+import {upToDate} from '../pantallas/principal'
 import {ID_CLIENTE} from './config'
 import {aplicar,cargarGoogle,pedirPermiso,preparar} from './google'
 
@@ -45,7 +45,7 @@ async function conectar(){
  bloquear(true)
  try{
   const token=await permiso
-  if(estado.result.planningStart!==planningStart())render()
+  await upToDate()
   const zona=Intl.DateTimeFormat().resolvedOptions().timeZone
   const ahora=new Date().toLocaleString('sv-SE').slice(0,16).replace(' ','T')
   const plan={id:estado.activeId,nombre:estado.p.name}
