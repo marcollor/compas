@@ -1,5 +1,6 @@
 import type {Plan} from '../modelo/tipos'
 import {day,mins} from '../modelo/utiles'
+import {waitsFor} from './prioridad'
 
 // Exchange equal-length study windows. Subject queues stay in their original
 // order, so exercises never jump ahead of their theory. Reviews stay fixed.
@@ -8,7 +9,7 @@ export function interleave(p: Plan,result,target){
  const byId=new Map<any,any>(result.tasks.map(t=>[t.id,t]))
  const locked=new Set<any>(p.log.map(l=>byId.get(l.id)?.s))
  const minutes=p.activityMin??15
- const paired=new Set<any>(result.tasks.filter(t=>t.type===1&&t.m>(p.cycle?.threshold??60)).map(t=>JSON.stringify([t.s,t.topic])))
+ const paired=new Set<any>(result.tasks.filter(t=>t.type===1&&t.m>(p.cycle?.threshold??60)&&!waitsFor(p,t.s)(2).includes(1)).map(t=>JSON.stringify([t.s,t.topic])))
  const queues=p.subjects.map(()=>[])
  const windows=[]
  const key=t=>JSON.stringify([t.s,t.topic])

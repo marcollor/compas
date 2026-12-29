@@ -25,8 +25,9 @@ export function captureBudget(){
  }))
  const history=estado.planHistory
  const counts=Array.from(view.querySelectorAll('.subjectReviews'),x=>x.value)
- const next={...snapshot(),rows,counts}
- if(JSON.stringify(rows)===JSON.stringify(history.current.rows)&&JSON.stringify(counts)===JSON.stringify(history.current.counts))return
+ const first=Array.from(view.querySelectorAll('.subjectFirst input'),x=>x.checked)
+ const next={...snapshot(),rows,counts,first}
+ if(JSON.stringify(rows)===JSON.stringify(history.current.rows)&&JSON.stringify(counts)===JSON.stringify(history.current.counts)&&JSON.stringify(first)===JSON.stringify(history.current.first))return
  history.past.push({...history.current,tab:estado.tab,focusDay:estado.focusDay,cursor:estado.cursor})
  if(history.past.length>80)history.past.shift()
  history.future=[]
@@ -49,6 +50,7 @@ export function restorePlan(redo){
  save(false)
  if(state.rows){
   view.querySelectorAll('.subjectReviews').forEach((x,i)=>x.value=state.counts[i])
+  view.querySelectorAll('.subjectFirst input').forEach((x,i)=>x.checked=state.first[i])
   view.querySelectorAll('tbody[id^=budget]').forEach(body=>body.innerHTML='')
   for(const row of state.rows){
    const body=view.querySelector('#budget'+row.s)

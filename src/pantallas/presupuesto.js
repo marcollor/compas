@@ -7,6 +7,7 @@ import {budgetTypes} from '../modelo/plan'
 import {esc,h,sum} from '../modelo/utiles'
 import {finishWizard} from './asistente'
 import {plan} from '../planificador/optimizar'
+import {firstColumns} from '../planificador/prioridad'
 import {intervals,reviewLength} from '../planificador/repasos'
 
 export function loggedMinutes(t){return sum(estado.p.log.filter(l=>l.id===t.id).map(l=>l.m))}
@@ -16,7 +17,23 @@ export function subjectReviewPicker(s,i){
  if(s.legacyCounts)options.unshift(['legacy','Conservar anteriores'])
  return '<label class=subjectRule>Repasos de la asignatura <select class=subjectReviews id="reviews'+i+'" aria-label="Repasos de '+esc(s.name)+'">'+options.map(([value,name])=>'<option value="'+value+'" '+(selection===value?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'
 }
+export function subjectFirstPicker(i){
+ const marked=firstColumns(estado.p,i)
+ return '<fieldset class=subjectFirst data-subject-first="'+i+'"><legend>Completar antes de seguir</legend>'+
+  budgetTypes(estado.p).filter(type=>type!==4).map(type=>'<label><input type=checkbox value="'+type+'" '+(marked.includes(type)?'checked':'')+'> '+estado.types[type]+'</label>').join('')+
+  '<small>Primero se hacen las columnas marcadas de todos los temas. Los repasos siguen en su fecha.</small></fieldset>'
+}
+export function draftSubjects(){
+ return estado.p.subjects.map((subject,i)=>{
+  const box=view.querySelector('[data-subject-first="'+i+'"]')
+  if(!box)return subject
+  const {first,...rest}=subject
+  const marked=Array.from(box.querySelectorAll('input:checked'),input=>+input.value)
+  return marked.length?{...rest,first:marked}:rest
+ })
+}
 export function applyCounts(){
+ estado.p.subjects=draftSubjects()
  view.querySelectorAll('.subjectReviews').forEach((input,i)=>{
   if(input.value==='legacy')return
   delete estado.p.subjects[i].legacyCounts
@@ -189,7 +206,7 @@ export function refreshBudget(){
   if(estado.tab!==2)return
   const draft=generateQueue(true)
   if(!draft)return
-  const calculated=plan({...estado.p,tasks:draft})
+  const calculated=plan({...estado.p,subjects:draftSubjects(),tasks:draft})
   drawSummary(total,Math.max(0,total-done),sum(calculated.blocks.map(b=>b.b-b.a)))
  },180)
 }
@@ -253,7 +270,7 @@ view.addEventListener('keydown',e=>{
  captureBudget()
 })
 view.addEventListener('input',e=>{
- if(!e.target.closest('tr[data-subject],.subjectReviews'))return
+ if(!e.target.closest('tr[data-subject],.subjectReviews,.subjectFirst'))return
  refreshBudget()
  captureBudget()
 })
