@@ -140,7 +140,7 @@ export function render(){
  let start=estado.calendarMode==='month'?monday(estado.cursor.slice(0,8)+'01'):estado.calendarMode==='week'?monday(estado.cursor):estado.cursor
  const range=estado.calendarMode==='month'?new Date(estado.cursor+'T12:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}):label(start)+' — '+label(day(start,estado.calendarMode==='three'?2:6))+' '+day(start,estado.calendarMode==='three'?2:6).slice(0,4)
  html+='<section class=planner><div class=period>'+btn('‹','moveCalendar(-1)')+'<h3>'+range+'</h3>'+btn('›','moveCalendar(1)')+btn('Hoy','switchCalendar(calendarMode,todayISO())')+btn('Inicio','switchCalendar(calendarMode,planningStart())')+'</div>'
- html+='<div class=calendarActions><div class=viewPicker><button class="'+(estado.calendarMode==='queue'?'on':'')+'" onclick="switchCalendar(&quot;queue&quot;)">Cola diaria</button>'+spanButton(3,'3 días','three')+spanButton(7,'Semana','week')+spanButton(0,'Mes','month')+'</div>'+btn('＋ Franja','slot(undefined,cursor)')+btn('↓ Descargar .ics','exportCalendar()')+'</div></section>'
+ html+='<div class=calendarActions><div class=viewPicker><button class="'+(estado.calendarMode==='queue'?'on':'')+'" onclick="switchCalendar(&quot;queue&quot;)">Cola diaria</button>'+spanButton(3,'3 días','three')+spanButton(7,'Semana','week')+spanButton(0,'Mes','month')+'</div>'+btn('＋ Franja','slot(undefined,cursor)')+btn('↓ Descargar .ics','exportCalendar()')+'<button type=button data-google onclick="syncGoogle()">⟳ Sincronizar</button>'+'</div></section>'
  if(estado.calendarMode!=='queue')html+=scheduleGrid(start)
  else{
  for(let j=0;j<7;j++){

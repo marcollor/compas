@@ -9,6 +9,16 @@ Indicas tus exámenes, tus horas libres y lo que necesita cada tema, y Compás r
 
 Los planes no se sincronizan entre dispositivos. Para pasarlos de uno a otro, expórtalos a JSON e impórtalos.
 
+## Google Calendar
+
+«Sincronizar» copia las sesiones pendientes y los exámenes del plan abierto a un calendario llamado «Compás», en la cuenta de Google que elijas en ese momento. Va en un solo sentido: lo que cambies en Google se sobrescribe. Para verlo sin poder editarlo, usa una cuenta aparte y comparte ese calendario con tu cuenta habitual con «Ver todos los detalles».
+
+- Solo funciona en la versión web (HTTPS), no al abrir el archivo con doble clic.
+- El calendario refleja un plan: el último sincronizado. Antes de sustituir lo que envió otro dispositivo u otro plan, avisa.
+- Las sesiones que ya han terminado no se borran.
+- Permisos: crear calendarios propios y gestionar sus eventos (`calendar.app.created`) y ver la lista de calendarios (`calendar.calendarlist.readonly`), para encontrar el de Compás desde otro dispositivo.
+- El ID de cliente OAuth está en `src/sincronizacion/config.ts`. Es público; no hay ningún secreto.
+
 ## Desarrollo
 
 Requiere Node.js 22 o posterior y Google Chrome para las pruebas de navegador.

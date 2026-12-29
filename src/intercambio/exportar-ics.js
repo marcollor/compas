@@ -55,16 +55,10 @@ export function calendarGroups(data,blocks){
  }
  return events
 }
-export function calendarFile(data,blocks,study=true,exams=true,only=null){
- const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Estudio//Planificador ES//ES','CALSCALE:GREGORIAN']
- const clean=v=>String(v).replaceAll('\\','\\\\').replace(/\r\n?|\n/g,'\\n').replaceAll(',','\\,').replaceAll(';','\\;')
- function time(d,m){
-  return day(d,Math.floor(m/1440)).replaceAll('-','')+'T'+clock(m%1440).replace(':','')+'00'
- }
- function event(id,d,a,b,name,description){
-  lines.push('BEGIN:VEVENT','UID:'+id+'@estudio.local','DTSTAMP:'+stamp,'DTSTART:'+time(d,a),'DTEND:'+time(d,b),'SUMMARY:'+clean(name),'DESCRIPTION:'+clean(description),'END:VEVENT')
- }
+// Lo que se lleva a un calendario externo: lo usan el .ics y Google Calendar.
+export function calendarEntries(data,blocks,study=true,exams=true,only=null){
+ const entries=[]
+ function event(id,d,a,b,name,description){entries.push({id,d,a,b,name,description})}
  if(study){
   const tasks=new Map(data.tasks.map(t=>[t.id,t]))
   const names=[...standardTypes,...(data.extra||[])]
@@ -86,6 +80,17 @@ export function calendarFile(data,blocks,study=true,exams=true,only=null){
   const a=mins(s.end.slice(11))
   event('exam-'+s.end.slice(0,10)+'-'+i,s.end.slice(0,10),a,a+(s.duration||60),subjectDot(i)+' Examen · '+s.name,'Duración: '+(s.duration||60)+' min')
  })
+ return entries
+}
+export function calendarFile(data,blocks,study=true,exams=true,only=null){
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Estudio//Planificador ES//ES','CALSCALE:GREGORIAN']
+ const clean=v=>String(v).replaceAll('\\','\\\\').replace(/\r\n?|\n/g,'\\n').replaceAll(',','\\,').replaceAll(';','\\;')
+ function time(d,m){
+  return day(d,Math.floor(m/1440)).replaceAll('-','')+'T'+clock(m%1440).replace(':','')+'00'
+ }
+ for(const {id,d,a,b,name,description} of calendarEntries(data,blocks,study,exams,only))
+  lines.push('BEGIN:VEVENT','UID:'+id+'@estudio.local','DTSTAMP:'+stamp,'DTSTART:'+time(d,a),'DTEND:'+time(d,b),'SUMMARY:'+clean(name),'DESCRIPTION:'+clean(description),'END:VEVENT')
  lines.push('END:VCALENDAR')
  const encoder=new TextEncoder()
  return lines.map(line=>{
