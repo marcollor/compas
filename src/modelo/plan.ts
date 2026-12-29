@@ -63,5 +63,8 @@ export function normalizePlan(data){
   data.reviewDefaults=true
  }
  for(const t of data.tasks)if(t.type===0)t.type=1
- for(const s of data.subjects)if(!Number.isInteger(s.duration)||s.duration<1)s.duration=60
+ for(const s of data.subjects){
+  if(!Number.isInteger(s.duration)||s.duration<1)s.duration=60
+  if(s.first!=null&&!(Array.isArray(s.first)&&s.first.length))delete s.first
+ }
 }

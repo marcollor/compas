@@ -3,12 +3,16 @@ import {day,h,mins,sum} from '../modelo/utiles'
 import {cappedWindows} from './auditoria'
 import {activityPairs,activityParts,free,pairedParts,separateCycles} from './franjas'
 import {studyWeights,subjectPressure} from './optimizar'
+import {waitsFor} from './prioridad'
 import {groupReviewBlocks,linkReviews,topicPriority} from './repasos'
 
 export function buildSchedule(p: Plan,early,caps,skipFinals=new Set<any>(),rotation=null){
  let constrained=false
  const target=Math.max(p.min,p.continuousMin||90)
  const pairs=activityPairs(p)
+ const waits=p.subjects.map((_,i)=>waitsFor(p,i))
+ // Nothing alternates with a column that has to be completed first.
+ const subjectPairs=waits.map(w=>new Map([...pairs].filter(([source,rule])=>!w(rule.dest).includes(source))))
  const counts=t=>t.type!==4&&(t.type<5||p.extraRules?.[t.type-5]?.count!==false)
  // Keep session limits even when a log, exam or reservation splits the window.
  const sessions=p.slots.map(([d,a,b])=>({d,a,b,used:new Set<any>(),limited:true}))
@@ -35,9 +39,10 @@ export function buildSchedule(p: Plan,early,caps,skipFinals=new Set<any>(),rotat
   if(!groups.has(rank(t)))groups.set(rank(t),[])
   groups.get(rank(t)).push(t)
  }
- function dependenciesOf(t){
+ function topicDependencies(t){
   const group=groups.get(rank(t))
   const study=group.filter(x=>x.type===1)
+  if(t.type===1)return []
   if(t.type>=5){
    const after=p.extraRules?.[t.type-5]?.after
    if(after==='column')return group.filter(x=>x.type===p.extraRules[t.type-5].source)
@@ -45,8 +50,14 @@ export function buildSchedule(p: Plan,early,caps,skipFinals=new Set<any>(),rotat
    if(after==='theory')return study
    return group.filter(x=>x.type===1||x.type===2)
   }
-  if(t.type===4&&study.some(x=>x.m>(p.cycle?.threshold??60)))return group.filter(x=>x.type===1||x.type===2)
+  // If exercises wait for a whole column, reviews must not wait for exercises.
+  if(t.type===4&&!waits[t.s](2).length&&study.some(x=>x.m>(p.cycle?.threshold??60)))return group.filter(x=>x.type===1||x.type===2)
   return t.type===4&&!study.length?group.filter(x=>x.type!==4):study
+ }
+ function dependenciesOf(t){
+  const first=waits[t.s](t.type)
+  const own=topicDependencies(t)
+  return first.length?[...new Set<any>([...own,...subjectTasks[t.s].filter(x=>first.includes(x.type))])]:own
  }
  const requirements=new Map<any,any>(tasks.map(t=>[t,dependenciesOf(t)]))
  const prerequisites=t=>requirements.get(t)
@@ -88,7 +99,7 @@ export function buildSchedule(p: Plan,early,caps,skipFinals=new Set<any>(),rotat
   }
  }
  function ready(t,d,a=0){
- if(t.type<=1)return true
+ if(t.type<=1&&!prerequisites(t).length)return true
  const group=prerequisites(t)
  if(group.some(x=>x.left))return false
  let base=group.map(x=>x.last).filter(Boolean).sort().at(-1)||p.start
@@ -205,19 +216,20 @@ export function buildSchedule(p: Plan,early,caps,skipFinals=new Set<any>(),rotat
  let length=Math.min(limit,Math.max(min,quota-used,...list.filter(t=>t.type===4).map(t=>t.left)))
  if(total>length&&total-length<p.min&&limit===total)length=total
  if(!early&&total>length&&total-length<p.min&&limit<total&&total-p.min>=min)length=total-p.min
- const ordered=[...list,...next,...following].sort((a,b)=>Number(b.type===4)-Number(a.type===4)||rank(a)-rank(b)||a.type-b.type)
+ const stage=t=>waits[i](t.type).length
+ const ordered=[...list,...next,...following].sort((a,b)=>Number(b.type===4)-Number(a.type===4)||stage(a)-stage(b)||rank(a)-rank(b)||a.type-b.type)
  const paired=ordered.filter(t=>{
-  const rule=pairs.get(t.type)
+  const rule=subjectPairs[i].get(t.type)
   return rule&&t.m>rule.threshold&&ordered.some(x=>x.type===rule.dest&&x.topic===t.topic)
  })
  for(const t of paired){
-  const rule=pairs.get(t.type)
+  const rule=subjectPairs[i].get(t.type)
   length=Math.min(limit,Math.max(length,rule.lead+rule.follow))
  }
  function allocate(minutes){
   if(next.length||ordered.some(t=>t.type>=5)){
    const previousLog=adjacent&&p.log.find(l=>l.d===d&&l.b===adjacent.a)
-   return pairedParts(ordered,minutes,minimum,preferred,adjacent,short,previousLog,pairs)
+   return pairedParts(ordered,minutes,minimum,preferred,adjacent,short,previousLog,subjectPairs[i])
   }
   const parts=short
    ?[{id:resume.id,m:resume.left},...activityParts(list.slice(1),minutes-resume.left,preferred,minimum)]

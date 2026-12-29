@@ -15,7 +15,7 @@ async function recorrer(archivo,ancho,fecha){
  // identificadores deterministas para poder comparar
  await page.addInitScript(()=>{let n=0;crypto.randomUUID=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')})
  // lo que la versión de un solo archivo no tiene queda fuera de la comparación
- await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>document.head.insertAdjacentHTML('beforeend','<style>[data-google]{display:none!important}</style>')))
+ await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>document.head.insertAdjacentHTML('beforeend','<style>[data-google],.subjectFirst{display:none!important}</style>')))
  page.on('pageerror',e=>errores.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errores.push(m.text())})
  page.on('dialog',d=>{pasos.push(['diálogo',d.message()]);d.accept()})

@@ -4,6 +4,7 @@ import {auditSchedule,studyPeriods} from './auditoria'
 import {buildSchedule} from './construir'
 import {free} from './franjas'
 import {planFirst} from './optimizar'
+import {waitsFor} from './prioridad'
 import {topicPriority} from './repasos'
 
 // Share of each subject's total work that ends up done or scheduled.
@@ -37,12 +38,14 @@ export function fairQuotas(p: Plan,start){
  }
  return quotas
 }
-// Keep the first topics of each subject until its quota runs out.
+// Keep the first topics of each subject until its quota runs out. Columns that
+// must be completed first are kept for every topic before anything else.
 export function trimPlan(p: Plan,quotas){
  const rank=topicPriority(p.tasks),minimum=p.activityMin??15,kept=new Map<any,any>()
  p.subjects.forEach((_,s)=>{
   let room=quotas[s]
-  for(const t of p.tasks.filter(t=>t.s===s).sort((a,b)=>rank(a)-rank(b)||Number(a.type===4)-Number(b.type===4)||a.type-b.type)){
+  const waits=waitsFor(p,s),stage=t=>waits(t.type).length
+  for(const t of p.tasks.filter(t=>t.s===s).sort((a,b)=>stage(a)-stage(b)||rank(a)-rank(b)||Number(a.type===4)-Number(b.type===4)||a.type-b.type)){
    const done=(t.credit||0)+sum(p.log.filter(l=>l.id===t.id).map(l=>l.m)),left=t.m-done
    let cut=Math.min(left,room)
    // Reviews are spaced as a set, so keep all of a topic's reviews or none.

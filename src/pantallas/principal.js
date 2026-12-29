@@ -11,7 +11,7 @@ import {activityNames,budgetTypes} from '../modelo/plan'
 import {clock,day,esc,h,label,sum} from '../modelo/utiles'
 import {drawSteps} from './asistente'
 import {todayView} from './hoy'
-import {budgetRow,drawSummary,leaveBudget,refreshBudget,subjectReviewPicker} from './presupuesto'
+import {budgetRow,drawSummary,leaveBudget,refreshBudget,subjectFirstPicker,subjectReviewPicker} from './presupuesto'
 import {studyPeriods} from '../planificador/auditoria'
 import {examTime,free} from '../planificador/franjas'
 import {plan} from '../planificador/optimizar'
@@ -105,7 +105,7 @@ export function render(){
  estado.p.subjects.forEach((s,i)=>{
  let list=tasks.filter(t=>t.s===i)
 
- html+='<section><div class=row><h3>'+esc(s.name)+' · <span id="budgetSum'+i+'">'+h(sum(list.map(t=>t.m)))+'</span></h3>'+subjectReviewPicker(s,i)+'</div>'
+ html+='<section><div class=row><h3>'+esc(s.name)+' · <span id="budgetSum'+i+'">'+h(sum(list.map(t=>t.m)))+'</span></h3>'+subjectReviewPicker(s,i)+'</div>'+subjectFirstPicker(i)
  if(estado.tab===2){
  html+='<div class=scroll><table class=budget><thead><tr><th aria-label="Orden"></th><th>Tema</th><th aria-label="Tipo de fila"></th>'+budgetTypes(estado.p).map(type=>'<th>'+estado.types[type]+'</th>').join('')+'<th>Total</th><th aria-label="Acciones"></th></tr></thead><tbody id=budget'+i+'>'
  for(const topic of new Set(list.map(t=>t.topic)))html+=budgetRow(i,topic,list)

@@ -198,8 +198,13 @@ export function settings(){
   })
   estado.p.cycle=readCycle(editor.querySelector('.activities .cycleFields'))
   estado.p.alternate=alternate.checked
+  const moved=type=>5+rows.findIndex(r=>Number(r.dataset.original)===type-5)
   for(const task of estado.p.tasks){
-   if(task.type>=5)task.type=5+rows.findIndex(r=>Number(r.dataset.original)===task.type-5)
+   if(task.type>=5)task.type=moved(task.type)
+  }
+  for(const s of estado.p.subjects){
+   // moved() returns 4 for a removed column.
+   if(s.first)s.first=s.first.map(t=>t>=5?moved(t):t).filter(t=>t!==4)
   }
   Object.assign(estado.p,{min,activityMin,goal,continuousMin,periodMin,max,breakMin,extra,reviewMinutes:+editor.querySelector("#reviewLength").value,intervals:[...reviewFields.map(x=>Number(x.value)),1]})
   splitReviews(estado.p)
