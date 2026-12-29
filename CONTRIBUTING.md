@@ -17,7 +17,7 @@ tipo(módulo): descripción en imperativo
 ```
 
 - **Tipos:** `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `chore`.
-- **Módulos:** `modelo`, `planificador`, `seguimiento`, `estadisticas`, `almacenamiento`, `importacion`, `pantallas`, `pwa`. Se puede omitir si afecta a todo.
+- **Módulos:** `modelo`, `planificador`, `seguimiento`, `estadisticas`, `almacenamiento`, `importacion`, `sincronizacion`, `pantallas`, `pwa`. Se puede omitir si afecta a todo.
 - Ejemplo: `fix(planificador): respeta el límite diario en los repasos`.
 - Si rompe la compatibilidad con planes guardados, añade `!` tras el módulo y explícalo en el cuerpo.
 

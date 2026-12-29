@@ -13,6 +13,7 @@
 <button data-plan onclick="if(leaveBudget())blockDays()">No puedo estudiar unos días</button>
 <button data-plan onclick="if(leaveBudget())addStudy()">Añadir estudio hecho</button>
 <button id=exportIcs onclick="exportCalendar()">Exportar calendario (.ics)</button>
+<button data-plan data-google onclick="if(leaveBudget())syncGoogle()">Sincronizar con Google Calendar</button>
 <button data-plan class=deletePlan onclick="deletePlan(library.get(activeId))">Borrar plan</button>
 </div></details><input hidden type=file id=upload accept=".json">
 </header>

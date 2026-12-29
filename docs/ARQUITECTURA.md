@@ -8,6 +8,7 @@ src/
   estadisticas/    avance, racha y ritmo por examen
   almacenamiento/  IndexedDB, localStorage, historial y copias
   intercambio/     importar y exportar JSON e ICS
+  sincronizacion/  Google Calendar: comparar, escribir y diálogo
   calendario/      escala, fechas, arrastre y vistas
   pantallas/       inicio, asistente, hoy, presupuesto, ajustes…
   interfaz/        diálogos y avisos

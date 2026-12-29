@@ -1,6 +1,7 @@
 // Los botones generados como texto HTML llaman a funciones por su nombre global.
 // Aquí se publica, de forma explícita, la única superficie que necesitan.
 import {library,manualSave} from './almacenamiento/biblioteca'
+import {syncGoogle} from './sincronizacion/dialogo'
 import {backup,snoozeBackup} from './almacenamiento/copias'
 import {captureBudget,restorePlan} from './almacenamiento/historial'
 import {newTime,openSlot} from './calendario/arrastre'
@@ -22,7 +23,7 @@ import {dropTimer,startTimer,stopTimer,toggleTimer} from './seguimiento/cronomet
 import {addStudy,blockDays,correctLog,finish,quickDone,replanNow,skipBlock,unblockDay,unskip} from './seguimiento/registro'
 
 export function publicar(){
- Object.assign(window,{addStudy,appendBudgetRow,backup,blockDays,captureBudget,changeSpan,choosePlan,correctLog,createPlan,deletePlan,dropTimer,exportCalendar,finish,generateQueue,goHome,importAvailability,inspectEntry,leaveBudget,library,manualSave,moveCalendar,navigate,newTime,openSlot,pickRange,planningStart,quickDone,refreshBudget,removeSlot,render,replanNow,resetScale,restorePlan,setShortage,settings,setup,shiftDate,skipBlock,slot,snoozeBackup,startTimer,stepReview,stopTimer,subject,switchCalendar,todayISO,toggleTimer,unblockDay,unskip,wizardBack,wizardNext})
+ Object.assign(window,{addStudy,appendBudgetRow,backup,blockDays,captureBudget,changeSpan,choosePlan,correctLog,createPlan,deletePlan,dropTimer,exportCalendar,finish,generateQueue,goHome,importAvailability,inspectEntry,leaveBudget,library,manualSave,moveCalendar,navigate,newTime,openSlot,pickRange,planningStart,quickDone,refreshBudget,removeSlot,render,replanNow,resetScale,restorePlan,setShortage,settings,setup,shiftDate,skipBlock,slot,snoozeBackup,startTimer,stepReview,stopTimer,subject,switchCalendar,syncGoogle,todayISO,toggleTimer,unblockDay,unskip,wizardBack,wizardNext})
  for(const k of ["activeId","calendarMode","cursor","focusDay","monthly"])
   Object.defineProperty(window,k,{configurable:true,get:()=>estado[k],set:v=>{estado[k]=v}})
 }
