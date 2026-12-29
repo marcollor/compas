@@ -17,6 +17,10 @@ Si todo cabe pero solo con tramos más largos que el máximo seguido, Compás bu
 
 En «Presupuesto», cada asignatura permite marcar columnas que hay que terminar en todos sus temas antes de empezar el resto (por ejemplo, toda la teoría antes de los ejercicios). La marca prevalece sobre la alternancia entre columnas de esa asignatura. Las demás asignaturas no cambian y los repasos siguen en su fecha.
 
+## Apuntar estudio a mano
+
+«Añadir estudio» (en «Hoy») y «＋ Estudio» (en «Calendario») apuntan cualquier actividad con su hora de inicio y de fin, aunque no hayas terminado. Si pisa algo ya registrado, pregunta antes de sustituirlo. «Hice otra cosa» cambia una sesión que ya ha empezado, y «Corregir» → «Cambiar actividad u hora» rehace un registro.
+
 ## Google Calendar
 
 «Sincronizar» copia las sesiones pendientes y los exámenes del plan abierto a un calendario llamado «Compás», en la cuenta de Google que elijas en ese momento. Va en un solo sentido: lo que cambies en Google se sobrescribe. Para verlo sin poder editarlo, usa una cuenta aparte y comparte ese calendario con tu cuenta habitual con «Ver todos los detalles».

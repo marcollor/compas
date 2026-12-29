@@ -15,7 +15,7 @@ async function recorrer(archivo,ancho,fecha){
  // identificadores deterministas para poder comparar
  await page.addInitScript(()=>{let n=0;crypto.randomUUID=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')})
  // lo que la versión de un solo archivo no tiene queda fuera de la comparación
- await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>document.head.insertAdjacentHTML('beforeend','<style>[data-google],.subjectFirst{display:none!important}</style>')))
+ await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>document.head.insertAdjacentHTML('beforeend','<style>[data-google],.subjectFirst,.manualTool{display:none!important}</style>')))
  page.on('pageerror',e=>errores.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errores.push(m.text())})
  page.on('dialog',d=>{pasos.push(['diálogo',d.message()]);d.accept()})
@@ -37,7 +37,8 @@ async function recorrer(archivo,ancho,fecha){
  await opcion('Editar plan');await foto('editar');await cerrar()
  await opcion('Importar huecos');await page.locator('#icsFile').setInputFiles(datos('disponibilidad.ics'));await foto('huecos ics');await cerrar()
  await opcion('No puedo estudiar');await foto('bloquear días');await cerrar()
- await opcion('Añadir estudio');await foto('añadir estudio');if(await page.locator('#popup[open] #editor button.on').count()){await page.locator('#editor button.on').click();await foto('estudio añadido');await cerrar()}
+ await opcion('Añadir estudio');// este diálogo cambió a propósito (hora final y actividades completadas): se compara su resultado
+ await page.locator('#popup[open] #editor').waitFor();if(await page.locator('#popup[open] #editor button.on').count()){await page.locator('#editor button.on').click();await foto('estudio añadido');await cerrar()}
  await pestana(0);await foto('hoy tras registrar')
  for(const [texto,nombre] of [['Empezar','cronómetro'],['Pausar','pausa'],['Seguir','sigue'],['Terminar','terminado'],['Hecha','hecha rápida'],['Saltar','saltada']]){
   const b=page.locator('#view button',{hasText:texto}).first()

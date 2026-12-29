@@ -34,7 +34,7 @@ export function todayView(){
    const running=mine&&mine.d===x.d&&mine.s===x.s&&mine.a===x.a
    const state=running?'<span class="pill now">En marcha</span>':x.b<=now?'<span class="pill late">Sin registrar</span>':x.a<=now?'<span class="pill now">Ahora</span>':x===first?'<span class=pill>Siguiente</span>':''
    html+='<section class="session '+(x===first?'current':'')+'" style="--ink:'+subjectInk(x.s)+'">'+time+'<div>'+state+'<h3>'+esc(estado.p.subjects[x.s].name)+'</h3><p>'+esc(x.activity)+' · '+x.topics.map(esc).join(' · ')+'</p></div><div class=acts>'+
-    (running?'':'<button type=button class="'+(x===first?'on':'')+'" onclick="quickDone('+x.i+')">✓ Hecha</button>'+btn('A medias','finish('+x.i+')')+btn('Saltar','skipBlock('+x.i+')')+(mine?'':btn('▶ Cronómetro','startTimer('+x.i+')')))+'</div></section>'
+    (x.a<=now?'<button type=button class=manualTool onclick="studyInstead('+x.i+')">Hice otra cosa</button>':'')+(running?'':'<button type=button class="'+(x===first?'on':'')+'" onclick="quickDone('+x.i+')">✓ Hecha</button>'+btn('A medias','finish('+x.i+')')+btn('Saltar','skipBlock('+x.i+')')+(mine?'':btn('▶ Cronómetro','startTimer('+x.i+')')))+'</div></section>'
   }
  }
  if(!pending.length){

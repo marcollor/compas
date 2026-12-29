@@ -97,33 +97,78 @@ export function unblockDay(d){
  save()
  notify('Día recuperado · '+label(d),true)
 }
-// Study done at any time, even outside the planned availability.
+// Study done at any time, even outside the planned availability. It can also
+// take the place of what was already recorded in those hours.
 export function addStudy(){
- const open=estado.result.tasks.map(t=>({...t,left:t.m-t.done})).filter(t=>t.left>0)
- if(!open.length)return alert('No quedan actividades pendientes.')
+ studyForm()
+}
+export function studyInstead(i){
+ const b=estado.result.events[i]
+ studyForm({d:b.d,a:b.a,b:b.b,id:b.parts[0].id})
+}
+export function changeLog(i){
+ const item=estado.result.loggedEvents[i]
+ studyForm({d:item.d,a:item.a,b:item.b,id:item.parts[0].id,replace:item.parts.map(x=>estado.p.log[x.index])})
+}
+function studyForm({d,a,b,id,replace=[]}={}){
  const today=todayISO()
  if(today<estado.p.start)return alert('El plan empieza el '+label(estado.p.start)+'.')
- const hour=Math.max(0,Math.floor((nowMinutes()-60)/15)*15)
- form('Añadir estudio hecho','<label>Actividad <select>'+open.map(t=>'<option value="'+t.id+'">'+esc(estado.p.subjects[t.s].name+' · '+t.topic+' · '+estado.types[t.type])+' · '+longTime(t.left)+' pendientes</option>').join('')+'</select></label>'+
-  field('Fecha',today,'date')+field('Hora de inicio',clock(hour),'time')+'<label>Minutos del plan completados '+num(Math.min(60,open[0].left))+'</label><label>Tiempo real en minutos '+num(Math.min(60,open[0].left))+'</label>',([id,d,time,m,real])=>{
-  const t=open.find(t=>t.id===+id),a=mins(time),b=a+Number(real),exam=estado.p.subjects[t.s].end
-  const problem=+m>t.left?'A esta actividad le quedan '+t.left+' minutos.':
-   d<estado.p.start||d>today?'Elige una fecha entre el '+label(estado.p.start)+' y hoy.':
-   b>1440?'La sesión debe terminar el mismo día.':
-   d+'T'+clock(b)>exam&&!(b===1440&&d<exam.slice(0,10))?'El examen fue antes de esa hora.':
-   estado.p.log.some(l=>l.d===d&&l.a<b&&l.b>a)?'Ya hay una sesión registrada a esa hora.':
+ const tasks=estado.p.tasks
+ if(!tasks.length)return alert('Primero añade actividades en el presupuesto.')
+ const pending=(t,without=replace)=>t.m-(t.credit||0)-sum(estado.p.log.filter(l=>l.id===t.id&&!without.includes(l)).map(l=>l.m))
+ // Pending activities first, then the finished ones.
+ const planned=new Map(estado.result.tasks.map(t=>[t.id,t.m-t.done]))
+ const open=estado.result.tasks.filter(t=>planned.get(t.id)>0)
+ const list=[...open,...tasks.filter(t=>!open.some(x=>x.id===t.id))]
+ const first=list.find(t=>t.id===id)||list[0]
+ if(a===undefined){
+  d=today
+  a=Math.max(0,Math.floor((nowMinutes()-60)/15)*15)
+  b=Math.min(1440,a+(pending(first)>0?Math.min(60,pending(first)):60))
+ }
+ const option=t=>'<option value="'+t.id+'"'+(t.id===first.id?' selected':'')+'>'+esc(estado.p.subjects[t.s].name+' · '+t.topic+' · '+estado.types[t.type])+' · '+(pending(t)>0?longTime(pending(t))+' pendientes':'completada')+'</option>'
+ const suggested=(t,minutes)=>Math.max(1,pending(t)>0?Math.min(minutes,pending(t)):minutes)
+ form(replace.length?'Cambiar registro':'Añadir estudio hecho',
+  (replace.length>1?'<p>Sustituye las '+replace.length+' actividades de este registro por una.</p>':'')+
+  '<label>Actividad <select>'+list.map(option).join('')+'</select></label>'+field('Fecha',d,'date')+field('Desde',clock(a),'time')+field('Hasta',clock(b%1440),'time')+
+  '<label>Minutos del plan completados '+num(replace.length?Math.max(1,sum(replace.map(l=>l.m))):suggested(first,b-a))+'</label><small>Si ya estás estudiando, pon la hora a la que vas a terminar.</small>',([id,d,from,to,m])=>{
+  const t=tasks.find(t=>t.id===+id),a=mins(from),b=to==='00:00'?1440:mins(to),exam=estado.p.subjects[t.s].end
+  const problem=d<estado.p.start||d>today?'Elige una fecha entre el '+label(estado.p.start)+' y hoy.':
+   !(b>a)?'La hora final debe ser posterior a la inicial.':
+   d+'T'+clock(b%1440)>exam&&!(b===1440&&d<exam.slice(0,10))?'El examen fue antes de esa hora.':
    examCuts(estado.p,d).some(x=>x.a<b&&x.b>a)?'A esa hora tienes un examen.':''
   if(problem){alert(problem);return false}
+  const clash=estado.p.log.filter(l=>!replace.includes(l)&&l.d===d&&l.a<b&&l.b>a)
+  const describe=l=>{const x=tasks.find(t=>t.id===l.id);return clock(l.a)+' – '+clock(l.b%1440)+' · '+estado.p.subjects[x.s].name+' · '+x.topic}
+  if(clash.length&&!confirm('Ya hay estudio registrado a esa hora:\n'+clash.map(describe).join('\n')+'\n\n¿Sustituirlo? Lo sustituido vuelve a quedar pendiente.'))return false
+  const gone=[...replace,...clash]
+  let extra=+m-Math.max(0,pending(t,gone))
+  // Time marked as done in the budget has no hours yet: this entry can give it some.
+  const moved=Math.min(extra,t.credit||0)
+  let credit=0
+  if(moved>0&&confirm('En el presupuesto esta actividad tiene '+t.credit+' minutos hechos sin hora. ¿Son '+moved+' de ellos los de este registro?')){credit=moved;extra-=moved}
+  if(extra>0){
+   if(!confirm('A esta actividad le quedan '+Math.max(0,pending(t,gone))+' minutos. ¿Ampliar su presupuesto en '+extra+' minutos?'))return false
+   t.m+=extra
+  }
+  if(credit)t.credit-=credit
+  estado.p.log=estado.p.log.filter(l=>!gone.includes(l))
   estado.p.log.push({id:t.id,d,a,b,m:+m,manual:true})
-  notify('Estudio añadido',true)
+  notify(replace.length?'Registro cambiado':'Estudio añadido',true)
  })
- const [task,,,m,real]=editor.querySelectorAll('input,select')
- task.onchange=()=>m.value=real.value=Math.min(60,open.find(t=>t.id===+task.value).left)
+ // Keep the completed minutes in step with the times until they are typed.
+ const [task,,from,to,done]=editor.querySelectorAll('input,select')
+ let typed=false
+ done.oninput=()=>typed=true
+ task.onchange=from.onchange=to.onchange=()=>{
+  const minutes=(to.value==='00:00'?1440:mins(to.value))-mins(from.value)
+  if(!typed&&minutes>0)done.value=suggested(tasks.find(t=>t.id===+task.value),minutes)
+ }
 }
 export function correctLog(i){
  const item=estado.result.loggedEvents[i],logs=item.parts.map(x=>estado.p.log[x.index])
  const taskFor=l=>estado.result.tasks.find(t=>t.id===l.id)
- form('Corregir registro','<p>'+esc(estado.p.subjects[item.s].name)+' · '+label(item.d)+' · '+clock(item.a)+'</p>'+logs.map(l=>'<h3>'+esc(taskFor(l).topic)+' · '+estado.types[taskFor(l).type]+'</h3><label>Minutos del plan completados '+num(l.m)+'</label><label>Tiempo real en minutos '+num(realMinutes(l))+'</label>').join('')+'<button type=button class=danger>Borrar registro</button>',values=>{
+ form('Corregir registro','<p>'+esc(estado.p.subjects[item.s].name)+' · '+label(item.d)+' · '+clock(item.a)+'</p>'+logs.map(l=>'<h3>'+esc(taskFor(l).topic)+' · '+estado.types[taskFor(l).type]+'</h3><label>Minutos del plan completados '+num(l.m)+'</label><label>Tiempo real en minutos '+num(realMinutes(l))+'</label>').join('')+'<button type=button class="manualTool change">Cambiar actividad u hora</button> <button type=button class=danger>Borrar registro</button>',values=>{
   const spare=new Map()
   for(let k=0;k<logs.length;k++){
    const t=taskFor(logs[k]),extra=+values[2*k]-logs[k].m
@@ -144,6 +189,10 @@ export function correctLog(i){
   })
   notify('Registro corregido',true)
  })
+ editor.querySelector('.change').onclick=()=>{
+  popup.close()
+  changeLog(i)
+ }
  editor.querySelector('.danger').onclick=()=>{
   estado.p.log=estado.p.log.filter(l=>!logs.includes(l))
   popup.close()
