@@ -9,6 +9,10 @@ Indicas tus exámenes, tus horas libres y lo que necesita cada tema, y Compás r
 
 Los planes no se sincronizan entre dispositivos. Para pasarlos de uno a otro, expórtalos a JSON e impórtalos.
 
+## Mezcla de asignaturas
+
+Si todo cabe pero solo con tramos más largos que el máximo seguido, Compás busca otro reparto que mezcle asignaturas cada día. Lo usa solo si todo sigue cabiendo y baja el tiempo por encima del máximo.
+
 ## Completar una columna antes de seguir
 
 En «Presupuesto», cada asignatura permite marcar columnas que hay que terminar en todos sus temas antes de empezar el resto (por ejemplo, toda la teoría antes de los ejercicios). La marca prevalece sobre la alternancia entre columnas de esa asignatura. Las demás asignaturas no cambian y los repasos siguen en su fecha.

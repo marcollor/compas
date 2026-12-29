@@ -1,4 +1,5 @@
 {
+  "mix": false,
  "name": "Plan de ejemplo",
  "start": "2030-04-01",
  "min": 60,

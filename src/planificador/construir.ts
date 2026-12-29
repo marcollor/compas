@@ -62,6 +62,22 @@ export function buildSchedule(p: Plan,early,caps,skipFinals=new Set<any>(),rotat
  const requirements=new Map<any,any>(tasks.map(t=>[t,dependenciesOf(t)]))
  const prerequisites=t=>requirements.get(t)
  for(const f of slots)f.session=sessions.find(x=>x.d===f.d&&x.a<=f.a&&x.b>=f.b)
+ // Cut long windows into turns, so that one subject cannot take them whole.
+ if(rotation?.mix)slots=slots.flatMap(f=>{
+  const length=f.b-f.a,size=rotation.mix.size,whole=[{...f}]
+  if(length<=size)return whole
+  // Full turns with a shorter one for another subject in between, or equal turns.
+  let sizes
+  if(rotation.mix.uneven&&length>=size+p.min){
+   sizes=length>=2*size+p.min?[size,length-2*size,size]:[size,length-size]
+  }else{
+   const n=Math.max(1,Math.min(Math.floor(length/p.min),Math.ceil(length/size)))
+   const each=Math.floor(length/n/5)*5
+   sizes=Array.from({length:n},(_,i)=>i===n-1?length-each*i:each)
+  }
+  let a=f.a
+  return sizes.map(m=>({...f,a,b:a+=m}))
+ })
  const held=new Set<any>()
  let limits=[...new Set<any>(tasks.map(t=>t.end))].sort()
  const examWeek=day(limits[0]?.slice(0,10)||p.start,-7)
@@ -128,6 +144,15 @@ export function buildSchedule(p: Plan,early,caps,skipFinals=new Set<any>(),rotat
  const weights=policy
   ?studyWeights(p,tasks,held,d,futureMinutes,blocks,byId,target,policy):null
  const dailyLoad=i=>dayMinutes[i]+weights[i]
+ // Daily share each subject needs to finish early enough for its reviews.
+ const pace=rotation?.mix?p.subjects.map((s,i)=>{
+  const open=subjectTasks[i].filter(t=>t.left&&!t.finalReview)
+  const margin=rotation.mix.margin?.[i]??rotation.mix.margin
+  const last=day(s.end.slice(0,10),-margin)
+  const days=new Set<any>(slots.filter(f=>f.d>=d&&f.d<=last).map(f=>f.d)).size
+  return (rotation.mix.boost?.[i]??1)*sum(open.filter(t=>t.type!==4).map(t=>t.left))/Math.max(1,days)
+ }):null
+ const share=i=>(dayMinutes[i]+45)/Math.max(.1,pace[i])
  const studied=new Set<any>()
  let previousSession,earlier
  for(let f of slots.filter(x=>x.d===d)){
@@ -209,7 +234,7 @@ export function buildSchedule(p: Plan,early,caps,skipFinals=new Set<any>(),rotat
  // than a regular session. The activity minimum still applies.
  const lastPractice=total<p.min&&list.some(t=>t.type===2&&prerequisites(t).some(x=>x.m>60&&!x.left))
  const min=continuing||review||lastPractice?minimum:Math.max(short?resume.left:minimum,p.min-elapsed)
- if(used>=quota&&!risk&&!review)return
+ if(used>=quota&&!risk&&!review&&!pace)return
  if(Math.min(available,total)>cap-elapsed&&Math.min(available,total)>=min)constrained=true
  if(Math.min(room,total)<min)return
  let limit=Math.min(room,total)
@@ -247,6 +272,7 @@ export function buildSchedule(p: Plan,early,caps,skipFinals=new Set<any>(),rotat
  return {i,parts,risk,review,end:s.end,elapsed,load:Math.floor(dayMinutes[i]/target)}
  }).filter(Boolean).sort((a:any,b:any)=>b.risk-a.risk||b.review-a.review||
   Number(a.elapsed>=turn)-Number(b.elapsed>=turn)||
+  (pace&&!a.review&&!a.risk?share(a.i)-share(b.i)||pace[b.i]-pace[a.i]:0)||
   (weights&&!a.review&&!a.risk?dailyLoad(a.i)-dailyLoad(b.i):0)||
   (diversify&&!a.review&&!a.risk?Number(earlier.has(a.i))-Number(earlier.has(b.i)):0)||
   (early==='deadline'||a.risk||a.review?a.end.localeCompare(b.end):0)||a.load-b.load||a.end.localeCompare(b.end))
@@ -282,5 +308,5 @@ export function buildSchedule(p: Plan,early,caps,skipFinals=new Set<any>(),rotat
   ready(t,t.end.slice(0,10))
   if(t.earliest&&t.earliest>t.end.slice(0,10))warnings.push(p.subjects[t.s].name+' · '+t.topic+': el repaso queda fuera de plazo. Primera fecha posible: '+t.earliest+'.')
  }
- return {blocks:groupReviewBlocks(separateCycles(blocks,p.min),byId),tasks,warnings,constrained,rotation:rotation&&{dates:new Set<any>(rotation.dates),turn:rotation.turn,balance:rotation.balance}}
+ return {blocks:groupReviewBlocks(separateCycles(blocks,p.min),byId),tasks,warnings,constrained,rotation:rotation&&{dates:new Set<any>(rotation.dates),turn:rotation.turn,balance:rotation.balance,mix:rotation.mix}}
 }
