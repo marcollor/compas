@@ -1,9 +1,18 @@
 import {describe,expect,it} from 'vitest'
-import {plan} from '../src/planificador/optimizar'
+import {continuousExcess,plan} from '../src/planificador/optimizar'
 import {aleatorios,escenarios} from './escenarios'
 import {planOriginal} from './original'
 
 const original=planOriginal()
+
+/** Igual que la versión anterior, salvo cuando se ha mezclado para acortar tramos. */
+function comparar(p:any,r:any){
+ const antes=original(structuredClone(p),p.start)
+ if(!r.mixed)return expect(r).toEqual(antes)
+ const tope=Math.max(p.min,p.continuousMin||90)
+ expect(antes.tasks.some((t:any)=>t.left)).toBe(false)
+ expect(continuousExcess(r.blocks,tope)).toBeLessThan(continuousExcess(antes.blocks,tope))
+}
 
 /** Reglas que todo calendario debe cumplir. Devuelve los minutos sin colocar. */
 function comprobar(p:any,r:any){
@@ -32,7 +41,7 @@ describe('escenarios inventados',()=>{
   const copia=structuredClone(p),r=plan(copia,p.start)
   expect(copia).toEqual(p)
   expect(comprobar(p,r)===0).toBe(cabe)
-  expect(r).toEqual(original(structuredClone(p),p.start))
+  comparar(p,r)
  },60000)
 })
 
@@ -40,6 +49,6 @@ describe('planes aleatorios: mismas reglas y mismo resultado que la versión ant
  it.each(aleatorios(150).map((p,i)=>[i,p] as const))('plan %i',(_,p)=>{
   const r=plan(structuredClone(p),p.start)
   comprobar(p,r)
-  expect(r).toEqual(original(structuredClone(p),p.start))
+  comparar(p,r)
  },60000)
 })

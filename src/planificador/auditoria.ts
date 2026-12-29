@@ -40,8 +40,9 @@ export function auditSchedule(p: Plan,blocks){
   const subject=p.subjects[s],exam=subject.end
   const where=()=>subject.name+' · '+d+' · '+clock(a)+' – '+clock(b)
   let valid=true
+  // Registered work already happened: changing the breaks cannot invalidate it.
   if(!Number.isInteger(a)||!Number.isInteger(b)||a>=b||d<p.start||
-    !parts[0]?.manual&&!periods.some(([date,l,r])=>date===d&&l<=a&&b<=r)||examCuts(p,d).some(c=>a<c.b&&b>c.a)){
+    !logged&&!parts[0]?.manual&&!periods.some(([date,l,r])=>date===d&&l<=a&&b<=r)||examCuts(p,d).some(c=>a<c.b&&b>c.a)){
    issues.add('Fuera de disponibilidad o durante una pausa o examen · '+where());valid=false
   }
   if(d>exam.slice(0,10)||d===exam.slice(0,10)&&b>mins(exam.slice(11))){

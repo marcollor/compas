@@ -9,7 +9,12 @@ export function topicPriority(tasks){
   const key=JSON.stringify([task.s,task.topic])
   if(!ranks.has(key))ranks.set(key,ranks.size)
  }
- return t=>ranks.get(JSON.stringify([t.s,t.topic]))
+ // Called inside every sort, so build each task's key only once.
+ const known=new WeakMap<any,any>()
+ return t=>{
+  if(!known.has(t))known.set(t,ranks.get(JSON.stringify([t.s,t.topic])))
+  return known.get(t)
+ }
 }
 export function splitReviews(plan: Plan){
  const rank=topicPriority(plan.tasks)

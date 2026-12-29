@@ -206,7 +206,7 @@ export function refreshBudget(){
   if(estado.tab!==2)return
   const draft=generateQueue(true)
   if(!draft)return
-  const calculated=plan({...estado.p,subjects:draftSubjects(),tasks:draft})
+  const calculated=plan({...estado.p,subjects:draftSubjects(),tasks:draft},undefined,{mix:false})
   drawSummary(total,Math.max(0,total-done),sum(calculated.blocks.map(b=>b.b-b.a)))
  },180)
 }

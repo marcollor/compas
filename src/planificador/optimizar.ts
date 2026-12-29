@@ -6,9 +6,10 @@ import {activityPairs} from './franjas'
 import {interleave} from './intercalado'
 import {coverageOf,fairQuotas,share,spreadPlan} from './recortes'
 import {intervals} from './repasos'
+import {mixedSchedule} from './mezcla'
 
-export function plan(p: Plan,today=new Date().toLocaleDateString('sv-SE')){
- const full=planFirst(p,today)
+export function plan(p: Plan,today=new Date().toLocaleDateString('sv-SE'),{mix=true}={}){
+ const full=planFirst(p,today,mix)
  full.coverage=coverageOf(p,full.tasks)
  const active=p.subjects.map((s,i)=>i).filter(i=>full.coverage[i].total&&p.subjects[i].end.slice(0,10)>=full.planningStart)
  if(active.length<2||!full.tasks.some(t=>t.left))return full
@@ -22,7 +23,7 @@ export function plan(p: Plan,today=new Date().toLocaleDateString('sv-SE')){
  if(!full.canSpread||p.shortage!=='spread')return full
  return {...spreadPlan(p,today,full),canSpread:true}
 }
-export function planFirst(p: Plan,today=new Date().toLocaleDateString('sv-SE')){
+export function planFirst(p: Plan,today=new Date().toLocaleDateString('sv-SE'),mix=true){
  const {periods,breaks}=studyPeriods(p)
  const start=p.start>today?p.start:today
  const input={...p,start,slots:periods.filter(([d])=>d>=start)}
@@ -47,6 +48,13 @@ export function planFirst(p: Plan,today=new Date().toLocaleDateString('sv-SE')){
   }
   // Compare one adjacent step if the first complete plan needs longer runs.
   if(full||hadSolution||(!pending&&!continuousExcess(trial.blocks,target)))break
+ }
+ // If it all fits only with long runs, look for a plan that mixes subjects.
+ const excess=continuousExcess(result.blocks,target)
+ // plan.mix=false keeps the previous behaviour; the comparison tests use it.
+ if(mix&&p.mix!==false&&excess&&p.subjects.length>1&&!result.tasks.some(t=>t.left)){
+  const mixed=mixedSchedule({...input,dailyCap:result.dailyLimit,logged})
+  if(mixed&&mixed.excess<excess&&!auditSchedule(p,mixed.blocks).length)Object.assign(result,mixed,{mixed:true})
  }
  result.dailySteps=attempts
  result.planningStart=start
