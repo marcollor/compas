@@ -6,10 +6,12 @@ import {btn} from '../interfaz/dialogo'
 import {budgetTypes} from '../modelo/plan'
 import {esc,h,sum} from '../modelo/utiles'
 import {finishWizard} from './asistente'
-import {plan} from '../planificador/optimizar'
+import {channel,WAIT} from '../planificador/segundo-plano'
 import {firstColumns} from '../planificador/prioridad'
 import {intervals,reviewLength} from '../planificador/repasos'
 
+const draftCalc=channel()
+export const cancelPreview=()=>draftCalc.cancel()
 export function loggedMinutes(t){return sum(estado.p.log.filter(l=>l.id===t.id).map(l=>l.m))}
 export function subjectReviewPicker(s,i){
  const selection=s.legacyCounts?'legacy':String(s.reviewCount||0)
@@ -176,10 +178,11 @@ export function generateQueue(preview=false){
  if(estado.wizard)return finishWizard()
  estado.tab=3
  save()
+ hurry()
 }
-export function drawSummary(total,pending,scheduled){
+export function drawSummary(total,pending,scheduled,busy=false){
  summaryBar.innerHTML=[['Horas previstas',total],['Completadas',total-pending],['Pendientes',pending],['Sin programar',scheduled===null?null:pending-scheduled]]
-  .map(([name,minutes])=>'<div><small>'+name+'</small><b class="'+(name==='Sin programar' && minutes>0?'pending':'')+'">'+(minutes===null?'—':h(minutes))+'</b></div>').join('')
+  .map(([name,minutes])=>'<div><small>'+name+'</small><b class="'+(name==='Sin programar' && minutes>0?'pending':'')+'"'+(name==='Sin programar'&&busy?' data-calc':'')+'>'+(minutes===null?'—':h(minutes))+'</b></div>').join('')
 
 }
 export function refreshBudget(){
@@ -200,15 +203,21 @@ export function refreshBudget(){
   view.querySelector('#budgetSum'+i).textContent=h(subtotal)
   total+=subtotal
  })
- drawSummary(total,Math.max(0,total-done),null)
- clearTimeout(refreshBudget.timer)
- refreshBudget.timer=setTimeout(()=>{
+ drawSummary(total,Math.max(0,total-done),null,true)
+ workspace.classList.add('recalc')
+ const show=scheduled=>{
+  workspace.classList.toggle('recalc',!!estado.result.stale)
+  if(estado.tab===2)drawSummary(total,Math.max(0,total-done),scheduled,!!estado.result.stale&&scheduled===null)
+ }
+ draftCalc.start('preview',WAIT,()=>{
   if(estado.tab!==2)return
   const draft=generateQueue(true)
   if(!draft)return
-  const calculated=plan({...estado.p,subjects:draftSubjects(),tasks:draft},undefined,{mix:false})
-  drawSummary(total,Math.max(0,total-done),sum(calculated.blocks.map(b=>b.b-b.a)))
- },180)
+  return {p:JSON.parse(JSON.stringify({...estado.p,subjects:draftSubjects(),tasks:draft})),today:todayISO(),options:{mix:false}}
+ },(error,calculated)=>{
+  draftCalc.clear()
+  show(calculated?sum(calculated.blocks.map(b=>b.b-b.a)):null)
+ })
 }
 export function leaveBudget(){
  if(estado.tab!==2||!estado.planHistory.current.rows)return true

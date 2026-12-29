@@ -1,6 +1,8 @@
 import {backupNotice} from '../almacenamiento/copias'
 import {todayISO} from '../calendario/fechas'
 import {estado} from '../estado'
+import {todayKept} from '../planificador/hoy'
+import {changing,mark} from './principal'
 import {btn} from '../interfaz/dialogo'
 import {clock,day,distance,esc,label,sum} from '../modelo/utiles'
 import {readTimer,timerText} from '../seguimiento/cronometro'
@@ -20,7 +22,7 @@ export function todayView(){
  if(mine)html+='<section id=timer><div><b>'+esc(estado.p.subjects[mine.s]?.name||'')+'</b><p>'+esc((mine.topics||[]).join(' · '))+'</p></div><span id=timerClock role=timer>'+timerText(mine)+'</span>'+btn(mine.since?'Pausar':'Seguir','toggleTimer()')+'<button type=button class=on onclick="stopTimer()">Terminar</button>'+btn('Descartar','dropTimer()')+'</section>'
  html+='<section class=todayHead><h3>'+new Date(today+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase())+'</h3><p>'+(next?'<b>'+esc(next.name)+'</b> · '+(days?days===1?'mañana':'en '+days+' días':'hoy')+' a las '+next.end.slice(11,16):'Sin exámenes pendientes')+'</p>'+
   '<progress aria-label="Avance de hoy" max="'+(goal||1)+'" value="'+done+'"></progress><p>'+(goal?longTime(done)+' de '+longTime(goal)+' de hoy':'Hoy no hay estudio previsto')+'</p>'+
-  '<div class=todayTools>'+btn('Añadir estudio','addStudy()')+btn('Hoy no puedo','blockDays()')+'</div></section>'
+  '<div class=todayTools>'+btn('Añadir estudio','addStudy()')+btn('Hoy no puedo','blockDays()')+(todayKept(estado.p,today)&&pending.some(b=>b.a>now)?'<button type=button class=manualTool onclick="reorganizeToday()">Reorganizar hoy</button>':'')+'</div></section>'
  const yesterday=day(today,-1)
  if(estado.p.planned?.[yesterday]&&!estado.p.log.some(l=>l.d===yesterday)&&!(estado.p.skips||[]).some(x=>x.d===yesterday&&x.day))html+='<section class=notice><span>Ayer había '+longTime(estado.p.planned[yesterday])+' previstas y no hay nada registrado. El plan ya las ha recolocado.</span>'+btn('Añadir lo que hice','addStudy()')+'</section>'
  const late=pending.filter(b=>b.b<=now)
@@ -33,13 +35,13 @@ export function todayView(){
   else{
    const running=mine&&mine.d===x.d&&mine.s===x.s&&mine.a===x.a
    const state=running?'<span class="pill now">En marcha</span>':x.b<=now?'<span class="pill late">Sin registrar</span>':x.a<=now?'<span class="pill now">Ahora</span>':x===first?'<span class=pill>Siguiente</span>':''
-   html+='<section class="session '+(x===first?'current':'')+'" style="--ink:'+subjectInk(x.s)+'">'+time+'<div>'+state+'<h3>'+esc(estado.p.subjects[x.s].name)+'</h3><p>'+esc(x.activity)+' · '+x.topics.map(esc).join(' · ')+'</p></div><div class=acts>'+
+   html+='<section class="session '+(x===first?'current':'')+'" style="--ink:'+subjectInk(x.s)+'">'+time+'<div>'+state+'<h3'+mark(today)+'>'+esc(estado.p.subjects[x.s].name)+'</h3><p>'+esc(x.activity)+' · '+x.topics.map(esc).join(' · ')+'</p></div><div class=acts>'+
     (x.a<=now?'<button type=button class=manualTool onclick="studyInstead('+x.i+')">Hice otra cosa</button>':'')+(running?'':'<button type=button class="'+(x===first?'on':'')+'" onclick="quickDone('+x.i+')">✓ Hecha</button>'+btn('A medias','finish('+x.i+')')+btn('Saltar','skipBlock('+x.i+')')+(mine?'':btn('▶ Cronómetro','startTimer('+x.i+')')))+'</div></section>'
   }
  }
- if(!pending.length){
+ if(!pending.length&&!(estado.result.empty&&changing(today))){
   const soon=estado.result.events.find(b=>b.d>today)
-  html+='<div class=guide>'+(logged.length?'Has terminado lo de hoy. ':'')+(soon?'Próxima sesión: '+label(soon.d)+' a las '+clock(soon.a)+' · '+esc(estado.p.subjects[soon.s].name)+'.':'No quedan sesiones programadas.')+'</div>'
+  html+='<div class=guide'+(estado.result.stale?' data-calc':'')+'>'+(logged.length?'Has terminado lo de hoy. ':'')+(soon?'Próxima sesión: '+label(soon.d)+' a las '+clock(soon.a)+' · '+esc(estado.p.subjects[soon.s].name)+'.':'No quedan sesiones programadas.')+'</div>'
  }
  return html+backupNotice()
 }

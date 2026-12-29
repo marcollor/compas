@@ -43,7 +43,7 @@ export function statsView(){
  const past=Object.keys(planned).filter(d=>d<=today&&planned[d]>0)
  const goal=sum(past.map(d=>planned[d])),met=sum(estado.p.log.filter(l=>past.includes(l.d)).map(l=>l.m))
  const tile=(name,value,note)=>'<section><small>'+name+'</small><b>'+value+'</b><small>'+note+'</small></section>'
- const streak=studyStreak(days)
+ const streak=studyStreak(days),busy=estado.result.stale?' data-calc':''
  let html='<div class=tiles>'+
   tile('Avance del plan',Math.floor(100*done/total+1e-6)+' %',h(done)+' de '+h(total))+
   tile('Estudio registrado',h(real),days.size?h(real/days.size)+' por día de estudio':'Registra tu primera sesión')+
@@ -58,14 +58,14 @@ export function statsView(){
  for(let d=from;d<=to&&list.length<400;d=day(d,1))list.push({d,plan:planned[d]||0,real:days.get(d)||0})
  const step=Math.max(1,Math.ceil(Math.max(0,...list.map(x=>Math.max(x.plan,x.real)))/120)),top=step*120
  const words=x=>(x.d>today?'Previstas ':'Previstas ')+longTime(x.plan)+(x.d>today?'':' · Reales '+longTime(x.real))
- html+='<section><div class=statsHead><h3>Horas por día</h3><div class=viewPicker><button aria-pressed="'+(estado.statsRange==='short')+'" class="'+(estado.statsRange==='short'?'on':'')+'" onclick="pickRange(&quot;short&quot;)">14 días</button><button aria-pressed="'+(estado.statsRange==='all')+'" class="'+(estado.statsRange==='all'?'on':'')+'" onclick="pickRange(&quot;all&quot;)">Todo el plan</button></div></div>'+
+ html+='<section><div class=statsHead><h3'+busy+'>Horas por día</h3><div class=viewPicker><button aria-pressed="'+(estado.statsRange==='short')+'" class="'+(estado.statsRange==='short'?'on':'')+'" onclick="pickRange(&quot;short&quot;)">14 días</button><button aria-pressed="'+(estado.statsRange==='all')+'" class="'+(estado.statsRange==='all'?'on':'')+'" onclick="pickRange(&quot;all&quot;)">Todo el plan</button></div></div>'+
   '<div class=legend><span><i class=keyPlan></i>Previstas</span><span><i class=keyReal></i>Reales</span></div>'+
   '<div class=bars><div class=axis>'+[0,.5,1].map(v=>'<span style="bottom:'+100*v+'%">'+step*2*v+' h</span>').join('')+'</div><div class=plotScroll><div class=plot>'+
   list.map(x=>'<button type=button class="dayBar '+(x.d===today?'isToday':'')+'" aria-label="'+label(x.d)+'. '+words(x)+'"><span class=area><i class=keyPlan style="height:'+100*x.plan/top+'%"></i><i class=keyReal style="height:'+100*x.real/top+'%"></i></span><em>'+Number(x.d.slice(8))+'\n'+(x.d===from||x.d.endsWith('-01')?new Date(x.d+'T12:00').toLocaleDateString('es-ES',{month:'short'}):'LMXJVSD'[weekday(x.d)])+'</em><span class=tip><b>'+label(x.d)+'</b><br>'+words(x).replace(' · ','<br>')+'</span></button>').join('')+'</div></div></div>'+
   (manual?'<p><small>'+h(manual)+' apuntadas en Presupuesto cuentan en el avance, pero no tienen un día asignado.</small></p>':'')+
   '<details><summary>Ver como tabla</summary><div class=scroll><table class=dataTable><thead><tr><th>Día</th><th>Previstas</th><th>Reales</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+label(x.d)+'</td><td>'+longTime(x.plan)+'</td><td>'+(x.d>today?'—':longTime(x.real))+'</td></tr>').join('')+'</tbody></table></div></details></section>'
  const {pace,exams}=examOutlook()
- html+='<section><h3>¿Llegas a cada examen?</h3>'+exams.map(x=>{
+ html+='<section><h3'+busy+'>¿Llegas a cada examen?</h3>'+exams.map(x=>{
   const s=estado.p.subjects[x.s]
   const [style,name,text]=x.past?['','Hecho',x.need?h(x.need)+' quedaron sin completar.':'Completaste todo lo previsto.']:
    x.left?['late','⚠ No cabe todo','Faltan '+longTime(x.left)+' de hueco antes del examen.']:

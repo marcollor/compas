@@ -5,7 +5,7 @@ import {icsChanges,readIcs} from './leer-ics'
 import {btn,form} from '../interfaz/dialogo'
 import {clock,day,esc,h,label,sum,weekday} from '../modelo/utiles'
 import {leaveBudget} from '../pantallas/presupuesto'
-import {planningStart} from '../pantallas/principal'
+import {mark,planningStart} from '../pantallas/principal'
 import {studyPeriods} from '../planificador/auditoria'
 import {examTime,free} from '../planificador/franjas'
 
@@ -145,7 +145,7 @@ export function availability(){
  }else{
  let first=Math.max(0,Math.min(7,...rows.map(x=>Math.floor(x.a/60)-1)))
  let last=24
- html+='<div class=calhead>Hora</div>'+days.map((d,i)=>'<div class="calhead '+(d===todayISO()?'marked':'')+'">'+names[weekday(d)]+' '+number(d)+'<small>'+total(rows.filter(x=>x.d===d))+'</small>'+exams(d)+'</div>').join('')
+ html+='<div class=calhead>Hora</div>'+days.map((d,i)=>'<div class="calhead '+(d===todayISO()?'marked':'')+'"'+mark(d)+'>'+names[weekday(d)]+' '+number(d)+'<small>'+total(rows.filter(x=>x.d===d))+'</small>'+exams(d)+'</div>').join('')
  html+=timeRuler(first,last)
  for(let d of days){
  html+='<div class=lane data-first="'+first*60+'" style="--hours:'+(last-first)+'" data-date="'+d+'" onclick="newTime(this.dataset.date,event,'+first*60+')">'+rows.filter(x=>x.d===d).map(x=>eventButton(x,'--begin:'+(x.a/60-first)+';--length:'+(x.b-x.a)/60)).join('')+'</div>'

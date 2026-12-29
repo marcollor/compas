@@ -6,6 +6,8 @@ import path from 'node:path'
 import {pathToFileURL,fileURLToPath} from 'node:url'
 const raiz=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const datos=f=>path.join(raiz,'pruebas/datos',f)
+// La versión de referencia replanifica hoy con cada cambio; se compara sin fijarlo.
+const ejemplo={name:'plan-ejemplo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...JSON.parse(fs.readFileSync(datos('plan-ejemplo.json'))),fijarHoy:false}))}
 const browser=await chromium.launch(process.env.CHROME_CHANNEL==='bundled'?{}:{channel:process.env.CHROME_CHANNEL||'chrome'})
 
 async function recorrer(archivo,ancho,fecha){
@@ -21,14 +23,16 @@ async function recorrer(archivo,ancho,fecha){
  page.on('dialog',d=>{pasos.push(['diálogo',d.message()]);d.accept()})
  page.setDefaultTimeout(8000)
  await page.goto(pathToFileURL(archivo).href)
- const foto=async nombre=>{await page.waitForTimeout(150);pasos.push([nombre,await page.evaluate(()=>document.body.innerText.replace(/\d{1,2}:\d{2}:\d{2}/g,'hora'))])}
+ // la versión nueva calcula en segundo plano: se espera a que termine
+ const calculado=()=>page.waitForFunction(()=>!document.querySelector('#workspace.recalc'),null,{timeout:60000})
+ const foto=async nombre=>{await page.waitForTimeout(150);await calculado();pasos.push([nombre,await page.evaluate(()=>document.body.innerText.replace(/\d{1,2}:\d{2}:\d{2}/g,'hora'))])}
  const clic=s=>page.locator(s).first().click()
  const cerrar=()=>page.evaluate(()=>document.querySelector('#popup').close())
  const descargar=async(nombre,accion)=>{const [d]=await Promise.all([page.waitForEvent('download'),accion()]);pasos.push([nombre,fs.readFileSync(await d.path(),'utf8').replace(/DTSTAMP:\S+/g,'')])}
  const opcion=async texto=>{await clic('details.files summary');await page.locator('details.files button',{hasText:texto}).first().click()}
  const pestana=i=>page.locator('#tabs button').nth(i).click()
  await foto('inicio')
- await page.locator('#upload').setInputFiles(datos('plan-ejemplo.json'))
+ await page.locator('#upload').setInputFiles(ejemplo)
  await page.locator('#workspace').waitFor();await page.locator('#loading').waitFor({state:'hidden'})
  await foto('importado')
  const n=await page.locator('#tabs button').count()

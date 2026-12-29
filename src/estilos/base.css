@@ -199,3 +199,9 @@ table.budget td label,.budget .budgetLabels div,.budget .rowTotal,.budget .rowDo
 .budget .insertAfter td{box-shadow:inset 0 -3px #1e795b}
 body.sortingTopic,body.sortingTopic *{cursor:grabbing!important;user-select:none}
 .subjectFirst{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;border:0;padding:0;margin:4px 0 10px;font-size:14px}.subjectFirst legend{float:left;font-weight:600;padding:0;margin-right:4px}.subjectFirst label{display:flex;align-items:center;gap:6px;margin:0}.subjectFirst input{width:17px;height:17px;margin:0;accent-color:#195b46}.subjectFirst small{flex-basis:100%;color:#516c61}
+
+/* Datos que se están recalculando en segundo plano. */
+[data-calc]::after{content:'';display:inline-block;box-sizing:border-box;width:.85em;height:.85em;margin-left:.45em;vertical-align:-.1em;border:2px solid #2157ce;border-right-color:transparent;border-radius:50%;animation:calc .8s linear infinite}
+.calcLane .entry{opacity:.5}
+.calcNote{color:#2157ce;font-size:14px;margin:6px 0}
+@keyframes calc{to{transform:rotate(1turn)}}

@@ -2,7 +2,7 @@ import {estado} from '../estado'
 import {form} from '../interfaz/dialogo'
 import {standardTypes} from '../modelo/plan'
 import {clock,day,esc,h,mins,sum} from '../modelo/utiles'
-import {planningStart,render} from '../pantallas/principal'
+import {isFresh,upToDate} from '../pantallas/principal'
 
 export const subjectDot=i=>Array.from('🟢🔵🟠🟣🟡🔴🟤⚫⚪')[i%9]
 // Details stay separate for progress tracking and the event description.
@@ -103,8 +103,15 @@ export function calendarFile(data,blocks,study=true,exams=true,only=null){
   return folded
  }).join('\r\n')+'\r\n'
 }
+async function waitAndExport(){
+ loading.showModal()
+ try{await upToDate()}
+ catch{return alert('No se pudo calcular el plan.')}
+ finally{loading.close()}
+ exportCalendar()
+}
 export function exportCalendar(){
- if(estado.result.planningStart!==planningStart())render()
+ if(!isFresh())return waitAndExport()
  const blocks=estado.result.blocks
  const pending=sum(estado.result.tasks.map(t=>t.left))
  const entries=estado.p.subjects.map((s,i)=>'<div class=row style="margin:8px 0"><b style="margin-right:auto">'+subjectDot(i)+' '+esc(s.name)+'</b><button type=button data-index="'+i+'">↓ .ics</button></div>').join('')
@@ -118,8 +125,8 @@ export function exportCalendar(){
   all.disabled=!(study.checked&&blocks.length||exams.checked&&estado.p.subjects.length)
  }
  function download(i){
-  if(estado.result.planningStart!==planningStart()){
-   popup.close();render();exportCalendar()
+  if(!isFresh()){
+   popup.close();waitAndExport()
    return
   }
   const link=document.createElement('a')

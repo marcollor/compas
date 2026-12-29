@@ -2,12 +2,20 @@ import {library,transact} from '../almacenamiento/biblioteca'
 import {todayISO} from '../calendario/fechas'
 import {estado} from '../estado'
 import {planningStart} from '../pantallas/principal'
+import {todayKept,todaySignature} from '../planificador/hoy'
 
+// Keep the sessions shown for today, so later changes do not move them.
+function keepToday(today){
+ if(estado.p.fijarHoy===false||todayKept(estado.p,today))return false
+ const blocks=estado.result.blocks.filter(b=>b.d===today)
+ if(!blocks.length)return false
+ estado.p.hoy={d:today,sig:todaySignature(estado.p,today),blocks:JSON.parse(JSON.stringify(blocks))}
+ return true
+}
 // Remember the minutes planned for each day, to compare them with real study.
 // Today's goal is fixed once there is any activity.
-export function keepForecast(){
- if(estado.wizard||!estado.activeId)return
- const today=todayISO(),next={}
+function keepGoals(today){
+ const next={}
  for(const [d,m] of Object.entries(estado.p.planned||{}))if(d<today)next[d]=m
  const add=(d,m)=>next[d]=(next[d]||0)+m
  const active=estado.p.log.some(l=>l.d===today)||(estado.p.skips||[]).some(x=>x.d===today)
@@ -16,8 +24,15 @@ export function keepForecast(){
  if(goal!==undefined)next[today]=goal
  else for(const l of estado.p.log)if(l.d===today)add(today,l.m)
  const sorted=Object.fromEntries(Object.entries(next).sort(([a],[b])=>a.localeCompare(b)))
- if(JSON.stringify(sorted)===JSON.stringify(estado.p.planned||{}))return
+ if(JSON.stringify(sorted)===JSON.stringify(estado.p.planned||{}))return false
  estado.p.planned=sorted
+ return true
+}
+export function keepForecast(){
+ if(estado.wizard||!estado.activeId)return
+ const today=todayISO()
+ const kept=keepToday(today),goals=keepGoals(today)
+ if(!kept&&!goals)return
  estado.plannedInput=planningStart()+JSON.stringify(estado.p)
  if(!estado.planHistory.current.rows)estado.planHistory.current.data=JSON.stringify(estado.p)
  const item=library.get(estado.activeId)

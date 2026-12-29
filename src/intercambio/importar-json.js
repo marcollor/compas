@@ -2,7 +2,7 @@ import {estado} from '../estado'
 import {activityNames,migrate,normalizePlan} from '../modelo/plan'
 import {day} from '../modelo/utiles'
 import {openPlan} from '../pantallas/inicio'
-import {plan} from '../planificador/optimizar'
+import {upToDate} from '../pantallas/principal'
 
 // Se llama una vez desde main.js.
 export function iniciarImportarJson(){
@@ -20,7 +20,8 @@ upload.onchange=async()=>{
  await estado.ready
  loading.showModal()
  await new Promise(resolve=>setTimeout(resolve,80))
- openPlan({id:crypto.randomUUID(),data:candidate,step:null},true,plan(candidate))
+ openPlan({id:crypto.randomUUID(),data:candidate,step:null},true)
+ await upToDate()
  }catch{alert('Archivo incompatible.')}
  finally{loading.close()}
  upload.value=''

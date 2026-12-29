@@ -26,6 +26,8 @@ referencia/        la versión de un solo archivo, para comparar
 - `modelo` y `planificador` no usan la pantalla ni el almacenamiento.
 - No cambies el nombre de la base `CompasEstudio`, las claves `compas:`, `estudioV2` y `estudioPlan`, ni los campos del JSON: hay planes guardados que los usan.
 - El resultado de compilar debe seguir abriéndose con `file://`.
+- Las pantallas no llaman a `plan()`: `render` muestra al momento una puesta al día (`planificador/provisional`) y el cálculo va en un trabajador incrustado (`planificador/segundo-plano`). Quien necesite el plan definitivo espera a `upToDate()`.
+- `plan.hoy` guarda las sesiones de hoy (`planificador/hoy`).
 
 ## Lo que queda por mejorar
 

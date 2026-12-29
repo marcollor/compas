@@ -25,5 +25,6 @@ export const estado={
  topicDrag: undefined,
  lastCritical: undefined,
  plannedInput: undefined,
- importedCalculation: undefined,
+ // Último resultado calculado; result puede ser una puesta al día provisional.
+ base: undefined,
 }
