@@ -83,23 +83,23 @@ export function calendarEntries(data,blocks,study=true,exams=true,only=null){
  })
  return entries
 }
-// Lo ya estudiado, con las horas apuntadas. Lo anotado sin hora (a = b) no se puede colocar.
-export function doneEntries(data){
+// Para Google Calendar, cada actividad es un evento propio: el móvil avisa al pasar de una a otra.
+export function syncEntries(data,blocks){
  const tasks=new Map(data.tasks.map(t=>[t.id,t]))
  const names=[...standardTypes,...(data.extra||[])]
  names[1]='Teoría'
- const logs=data.log.filter(l=>l.b>l.a&&tasks.has(l.id)).sort((x,y)=>x.d.localeCompare(y.d)||x.a-y.a)
- return calendarGroups(data,logs.map(l=>({d:l.d,a:l.a,b:l.b,s:tasks.get(l.id).s,parts:[{id:l.id,m:l.b-l.a}]}))).map(item=>{
-  const {d,s,a,b,topics,activity}=item
-  const real=sum(logs.filter(l=>l.d===d&&l.a>=a&&l.a<b).map(realMinutes))
-  const details=calendarActivities([item]).map(x=>{
-   const t=tasks.get(x.id)
-   return clock(x.a)+' – '+clock(x.b%1440)+' · '+names[t.type]+' · '+t.topic+' · '+(x.b-x.a)+' min'
-  })
-  if(real!==b-a)details.push('Tiempo real: '+longTime(real))
-  const name='✅ '+subjectDot(s)+' '+data.subjects[s].name+' · '+activity+(topics.length===1?' · '+topics[0]:item.review?'':' · '+topics.length+' temas')
-  return {id:'done-'+d+'-'+a+'-'+s,d,a,b,name,description:details.join('\n'),tipo:'hecho'}
+ function entry(prefix,id,d,a,b,extra=[]){
+  const t=tasks.get(id)
+  return {d,a,b,name:subjectDot(t.s)+' '+data.subjects[t.s].name+' · '+names[t.type]+' · '+t.topic,
+   id:prefix+'-'+d+'-'+a+'-'+t.s,description:[clock(a)+' – '+clock(b%1440)+' · '+(b-a)+' min',...extra].join('\n')}
+ }
+ const pending=calendarGroups(data,blocks).flatMap(item=>calendarActivities([item]).map(x=>entry('study',x.id,item.d,x.a,x.b)))
+ // Lo ya estudiado, con las horas apuntadas. Lo anotado sin hora (a = b) no se puede colocar.
+ const done=data.log.filter(l=>l.b>l.a&&tasks.has(l.id)).map(l=>{
+  const e=entry('done',l.id,l.d,l.a,l.b,realMinutes(l)!==l.b-l.a?['Tiempo real: '+longTime(realMinutes(l))]:[])
+  return {...e,name:'✅ '+e.name,tipo:'hecho'}
  })
+ return [...pending,...calendarEntries(data,blocks,false,true),...done]
 }
 export function calendarFile(data,blocks,study=true,exams=true,only=null){
  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
