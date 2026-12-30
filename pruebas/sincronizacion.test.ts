@@ -11,6 +11,10 @@ describe('sincronización con Google Calendar', () => {
     expect(a.id).toMatch(/^[0-9a-v]{5,}$/)
     expect(a.start).toEqual({dateTime: '2030-04-02T09:00:00', timeZone: 'Europe/Madrid'})
   })
+  it('avisa al empezar, salvo en lo ya hecho', async () => {
+    expect((await eventos())[0].reminders).toEqual({useDefault: false, overrides: [{method: 'popup', minutes: 0}]})
+    expect((await eventos({tipo: 'hecho'}))[0].reminders.overrides).toEqual([])
+  })
   it('pasa de medianoche al día siguiente', async () => {
     const [a] = await eventos({a: 1410, b: 1470})
     expect(a.end.dateTime).toBe('2030-04-03T00:30:00')

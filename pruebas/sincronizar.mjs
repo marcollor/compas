@@ -64,6 +64,9 @@ try{
  await pc.texto('Listo:')
  const total=google.eventos.size
  assert.ok(total>0)
+ // una actividad por evento, con aviso al empezar
+ const sesiones=[...google.eventos.values()].filter(e=>e.extendedProperties.private.tipo==='sesion')
+ assert.ok(sesiones.length&&sesiones.every(e=>e.summary.split(' · ').length===3&&!e.summary.includes(' + ')&&e.reminders.overrides[0].minutes===0))
  assert.ok(google.maximo>1&&google.maximo<=6,'en paralelo sin pasarse: '+google.maximo)
  // tras recargar, lo que no ha cambiado no se vuelve a escribir
  const escritas=google.escrituras

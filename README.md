@@ -31,6 +31,7 @@ El plan se calcula en otro hilo dos segundos después del último cambio; mientr
 
 - Solo funciona en la versión web (HTTPS), no al abrir el archivo con doble clic.
 - El calendario refleja un plan: el último sincronizado. Antes de sustituir lo que envió otro dispositivo u otro plan, avisa.
+- Cada actividad es un evento propio (en la app y en el `.ics` siguen agrupadas), con un aviso al empezar. Google guarda los avisos por cuenta: en la cuenta con la que compartes el calendario hay que activarlos en los ajustes de «Compás».
 - El estudio hecho sigue a sus correcciones y borrados. El de otros planes (otro nombre o fecha de inicio) se conserva.
 - Las sesiones pasadas que no se registraron desaparecen. Lo anotado sin hora, por ejemplo en Presupuesto, no aparece.
 - Permisos: crear calendarios propios y gestionar sus eventos (`calendar.app.created`) y ver la lista de calendarios (`calendar.calendarlist.readonly`), para encontrar el de Compás desde otro dispositivo.

@@ -10,6 +10,7 @@ export interface Evento {
   description: string
   start: {dateTime: string, timeZone: string}
   end: {dateTime: string, timeZone: string}
+  reminders: {useDefault: boolean, overrides: {method: string, minutes: number}[]}
   extendedProperties: {private: {compas: string, huella: string, fin: string, tipo: string, plan: string}}
 }
 
@@ -26,7 +27,9 @@ export function aEventos(actividades: Actividad[], zona: string, plan = ''): Pro
   return Promise.all(actividades.map(async x => {
     const inicio = momento(x.d, x.a), fin = momento(x.d, x.b)
     const tipo = x.tipo ?? 'sesion'
-    const contenido = [inicio, fin, zona, x.name, x.description, ...(tipo === 'hecho' ? [plan] : [])]
+    // Aviso al empezar. Google los guarda por cuenta: solo suenan en la que es dueña del calendario.
+    const avisos = tipo === 'hecho' ? [] : [{method: 'popup', minutes: 0}]
+    const contenido = [inicio, fin, zona, x.name, x.description, ...(tipo === 'hecho' ? [plan] : [avisos])]
     return {
       id: await resumen('compas|' + x.id),
       status: 'confirmed',
@@ -34,6 +37,7 @@ export function aEventos(actividades: Actividad[], zona: string, plan = ''): Pro
       description: x.description,
       start: {dateTime: inicio + ':00', timeZone: zona},
       end: {dateTime: fin + ':00', timeZone: zona},
+      reminders: {useDefault: false, overrides: avisos},
       extendedProperties: {private: {compas: '1', huella: await resumen(JSON.stringify(contenido)), fin, tipo, plan}},
     }
   }))

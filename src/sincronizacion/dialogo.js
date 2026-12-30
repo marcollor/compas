@@ -1,5 +1,5 @@
 import {estado} from '../estado'
-import {calendarEntries,doneEntries} from '../intercambio/exportar-ics'
+import {syncEntries} from '../intercambio/exportar-ics'
 import {btn} from '../interfaz/dialogo'
 import {esc} from '../modelo/utiles'
 import {upToDate} from '../pantallas/principal'
@@ -51,7 +51,7 @@ async function conectar(){
   const plan={id:estado.activeId,nombre:estado.p.name}
   mostrar('<p role=status>Comparando con el calendario…</p>')
   bloquear(true)
-  const cambios=await preparar(token,[...calendarEntries(estado.p,estado.result.blocks),...doneEntries(estado.p)],zona,ahora,
+  const cambios=await preparar(token,syncEntries(estado.p,estado.result.blocks),zona,ahora,
    // nombre e inicio viajan con el .json: el mismo plan en otro dispositivo es el mismo registro
    estado.p.name+'|'+estado.p.start)
   bloquear(false)
