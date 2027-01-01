@@ -205,3 +205,5 @@ body.sortingTopic,body.sortingTopic *{cursor:grabbing!important;user-select:none
 .calcLane .entry{opacity:.5}
 .calcNote{color:#2157ce;font-size:14px;margin:6px 0}
 @keyframes calc{to{transform:rotate(1turn)}}
+.schedule .entry.missed{background:repeating-linear-gradient(135deg,var(--tint) 0 7px,white 7px 11px);border-left-style:dashed}
+.missedRow{border-left:3px dashed #b9791f;padding-left:8px}

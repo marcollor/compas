@@ -8,7 +8,7 @@ const raiz=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const datos=f=>path.join(raiz,'pruebas/datos',f)
 // La versión de referencia replanifica hoy con cada cambio; se compara sin fijarlo.
 const ejemplo={name:'plan-ejemplo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...JSON.parse(fs.readFileSync(datos('plan-ejemplo.json'))),fijarHoy:false}))}
-const browser=await chromium.launch(process.env.CHROME_CHANNEL==='bundled'?{}:{channel:process.env.CHROME_CHANNEL||'chrome'})
+const browser=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'})
 
 async function recorrer(archivo,ancho,fecha){
  const context=await browser.newContext({viewport:{width:ancho,height:900},locale:'es-ES',timezoneId:'Europe/Madrid',acceptDownloads:true})
@@ -57,6 +57,8 @@ async function recorrer(archivo,ancho,fecha){
   }
  }
  await descargar('exportado json',()=>opcion('Exportar plan'))
+ // previsto (lo de cada día) no existe en la versión de referencia
+ const json=pasos.at(-1);json[1]=json[1].replace(/"previsto":\{.*?\}\]\}\]\},/,'')
  await opcion('Exportar calendario').catch(()=>{})
  if(await page.locator('#popup[open]').count()){await foto('diálogo ics');await descargar('exportado ics',()=>clic('#editor button.on'))}
  await page.reload();await page.locator('.planCard').first().waitFor();await foto('recargado')

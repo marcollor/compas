@@ -28,6 +28,7 @@ referencia/        la versión de un solo archivo, para comparar
 - El resultado de compilar debe seguir abriéndose con `file://`.
 - Las pantallas no llaman a `plan()`: `render` muestra al momento una puesta al día (`planificador/provisional`) y el cálculo va en un trabajador incrustado (`planificador/segundo-plano`). Quien necesite el plan definitivo espera a `upToDate()`.
 - `plan.hoy` guarda las sesiones de hoy (`planificador/hoy`).
+- `plan.previsto` guarda las sesiones previstas de cada día; lo que pasa sin marcar se sigue viendo en su día (`sinMarcar`).
 
 ## Lo que queda por mejorar
 

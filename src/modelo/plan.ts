@@ -41,6 +41,7 @@ export function normalizePlan(data){
  if(data.shortage!=='spread')delete data.shortage
  if(data.skips)data.skips=(Array.isArray(data.skips)?data.skips:[]).filter(x=>x&&validDate(x.d)&&Number.isInteger(x.a)&&Number.isInteger(x.b)&&x.a>=0&&x.a<x.b&&x.b<=1440).map(({d,a,b,s,day})=>({d,a,b,...(data.subjects[s]?{s}:{}),...(day?{day:true}:{})}))
  if(data.planned)data.planned=Object.fromEntries(Object.entries(data.planned).filter(([d,m]:[string,any])=>validDate(d)&&Number.isFinite(m)&&m>=0))
+ if(data.previsto)data.previsto=Object.fromEntries(Object.entries(data.previsto).filter(([d,list]:[string,any])=>validDate(d)&&Array.isArray(list)).map(([d,list]:[string,any])=>[d,list.filter(x=>x&&Number.isInteger(x.a)&&Number.isInteger(x.b)&&Array.isArray(x.parts))]))
  for(const l of data.log||[])if(l.real!=null&&!(Number.isInteger(l.real)&&l.real>0))delete l.real
  if(data.tasks.some(t=>t.type===3)){
   data.extra??=[]

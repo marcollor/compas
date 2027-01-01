@@ -2,13 +2,37 @@ import {backupNotice} from '../almacenamiento/copias'
 import {todayISO} from '../calendario/fechas'
 import {estado} from '../estado'
 import {todayKept} from '../planificador/hoy'
-import {changing,mark} from './principal'
+import {changing,mark,render} from './principal'
 import {btn} from '../interfaz/dialogo'
 import {clock,day,distance,esc,label,sum} from '../modelo/utiles'
 import {readTimer,timerText} from '../seguimiento/cronometro'
 import {longTime,nowMinutes} from '../seguimiento/tiempo'
 
 export const subjectInk=s=>['#6466ad','#bc7728','#247351','#aa4b84','#aa8518'][s%5]
+export function toggleYesterday(){
+ estado.showYesterday=!estado.showYesterday
+ render()
+}
+// Lo de ayer, para marcarlo o corregirlo sin buscarlo en el calendario.
+function yesterdayView(d){
+ if(d<estado.p.start)return ''
+ const of=list=>estado.result[list].map((b,i)=>({...b,i,list})).filter(b=>b.d===d)
+ const rows=[...of('missedEvents'),...of('loggedEvents'),...(estado.p.skips||[]).map((x,i)=>({...x,i,list:'skips'})).filter(x=>x.d===d)].sort((a,b)=>a.a-b.a)
+ const missed=sum(of('missedEvents').map(b=>b.b-b.a)),open=estado.showYesterday
+ let html='<div class=manualTool><button type=button class=yesterdayToggle aria-expanded="'+!!open+'" onclick="toggleYesterday()">'+(open?'Ocultar ayer':'Ver ayer'+(missed?' · '+longTime(missed)+' sin marcar':''))+'</button>'
+ if(!open)return html+'</div>'
+ html+='<h3>Ayer, '+label(d)+'</h3>'
+ for(const x of rows){
+  const time='<time>'+clock(x.a)+' – '+clock(x.b)+'<small>'+longTime(x.b-x.a)+'</small></time>'
+  const name=x.s===undefined?'':esc(estado.p.subjects[x.s].name)
+  const call=action=>action+'('+x.i+',&quot;'+x.list+'&quot;)'
+  if(x.list==='skips')html+='<section class="session settled" style="--ink:#b9c6d8">'+time+'<div><span class=pill>'+(x.day?'Bloqueado':'Saltado')+'</span><p>'+name+'</p></div><div class=acts>'+btn('Recuperar hueco','unskip('+x.i+')')+'</div></section>'
+  else if(x.list==='loggedEvents')html+='<section class="session settled" style="--ink:'+subjectInk(x.s)+'">'+time+'<div><span class="pill ok">✓ Hecha</span><h3>'+name+'</h3><p>'+x.topics.map(esc).join(' · ')+'</p></div><div class=acts>'+btn('Corregir','correctLog('+x.i+')')+'</div></section>'
+  else html+='<section class=session style="--ink:'+subjectInk(x.s)+'">'+time+'<div><span class="pill late">Sin marcar</span><h3>'+name+'</h3><p>'+esc(x.activity)+' · '+x.topics.map(esc).join(' · ')+'</p></div><div class=acts>'+btn('✓ Hecha',call('quickDone'))+btn('A medias',call('finish'))+btn('Hice otra cosa',call('studyInstead'))+'</div></section>'
+ }
+ if(!rows.length)html+='<div class=guide>No hay nada apuntado ni previsto guardado de ayer.</div>'
+ return html+'<div class=todayTools>'+btn('Añadir estudio de ayer','addStudy(&quot;'+d+'&quot;)')+'</div></div>'
+}
 export function todayView(){
  if(!estado.p.tasks.length)return '<div class=guide>Aún no hay temas que estudiar. '+(estado.p.subjects.length?btn('Ir al presupuesto','navigate(2)'):btn('Añadir un examen','navigate(0)'))+'</div>'
  const today=todayISO(),now=nowMinutes(),timer=readTimer(),mine=timer?.plan===estado.activeId?timer:null
@@ -24,7 +48,8 @@ export function todayView(){
   '<progress aria-label="Avance de hoy" max="'+(goal||1)+'" value="'+done+'"></progress><p>'+(goal?longTime(done)+' de '+longTime(goal)+' de hoy':'Hoy no hay estudio previsto')+'</p>'+
   '<div class=todayTools>'+btn('Añadir estudio','addStudy()')+btn('Hoy no puedo','blockDays()')+(todayKept(estado.p,today)&&pending.some(b=>b.a>now)?'<button type=button class=manualTool onclick="reorganizeToday()">Reorganizar hoy</button>':'')+'</div></section>'
  const yesterday=day(today,-1)
- if(estado.p.planned?.[yesterday]&&!estado.p.log.some(l=>l.d===yesterday)&&!(estado.p.skips||[]).some(x=>x.d===yesterday&&x.day))html+='<section class=notice><span>Ayer había '+longTime(estado.p.planned[yesterday])+' previstas y no hay nada registrado. El plan ya las ha recolocado.</span>'+btn('Añadir lo que hice','addStudy()')+'</section>'
+ if(estado.p.planned?.[yesterday]&&!estado.p.log.some(l=>l.d===yesterday)&&!(estado.p.skips||[]).some(x=>x.d===yesterday&&x.day))html+='<section class=notice><span>Ayer había '+longTime(estado.p.planned[yesterday])+' previstas y no hay nada registrado. El plan ya las ha recolocado.</span>'+btn('Añadir lo que hice','addStudy(&quot;'+yesterday+'&quot;)')+'</section>'
+ html+=yesterdayView(yesterday)
  const late=pending.filter(b=>b.b<=now)
  if(late.length)html+='<section class=notice><span>'+(late.length===1?'Una sesión ya ha pasado':late.length+' sesiones ya han pasado')+' sin registrar. Si no la hiciste, recoloca el trabajo desde ahora.</span>'.replace('la hiciste',late.length===1?'la hiciste':'las hiciste')+btn('Recolocar desde ahora','replanNow()')+'</section>'
  const first=pending.find(b=>b.b>now)

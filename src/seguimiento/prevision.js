@@ -28,11 +28,22 @@ function keepGoals(today){
  estado.p.planned=sorted
  return true
 }
+// Remember the sessions of each day, so that a day that goes by without being
+// marked still shows what it had. Past days are never rewritten.
+function keepPlanned(today){
+ const next={}
+ for(const [d,list] of Object.entries(estado.p.previsto||{}))if(d<today)next[d]=list
+ for(const b of estado.result.blocks)if(b.d>=today)(next[b.d]??=[]).push({a:b.a,b:b.b,parts:b.parts.map(({id,m})=>({id,m}))})
+ const sorted=Object.fromEntries(Object.entries(next).sort(([a],[b])=>a.localeCompare(b)))
+ if(JSON.stringify(sorted)===JSON.stringify(estado.p.previsto||{}))return false
+ estado.p.previsto=sorted
+ return true
+}
 export function keepForecast(){
  if(estado.wizard||!estado.activeId)return
  const today=todayISO()
- const kept=keepToday(today),goals=keepGoals(today)
- if(!kept&&!goals)return
+ const kept=keepToday(today),goals=keepGoals(today),days=keepPlanned(today)
+ if(!kept&&!goals&&!days)return
  estado.plannedInput=planningStart()+JSON.stringify(estado.p)
  if(!estado.planHistory.current.rows)estado.planHistory.current.data=JSON.stringify(estado.p)
  const item=library.get(estado.activeId)

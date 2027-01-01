@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest'
-import {todaySignature} from '../src/planificador/hoy'
+import {sinMarcar,todaySignature} from '../src/planificador/hoy'
 import {plan} from '../src/planificador/optimizar'
 import {provisional} from '../src/planificador/provisional'
 
@@ -58,4 +58,26 @@ describe('respetar el día actual',()=>{
   expect(v.blocks.length).toBeGreaterThan(0)
   expect(v.blocks.every((b:any)=>b.s===0&&b.parts.every((x:any)=>x.id>=3))).toBe(true)
  },60000)
+})
+
+describe('un día que pasa sin marcar',()=>{
+ const manana=fecha(1)
+ function pasado(){
+  const p=inventado()
+  p.previsto={[hoy]:[{a:540,b:660,parts:[{id:0,m:60},{id:3,m:60}]}]}
+  return p
+ }
+ it('sigue en su día, y solo desde el día siguiente',()=>{
+  expect(sinMarcar(pasado(),hoy)).toEqual([])
+  expect(sinMarcar(pasado(),manana)).toMatchObject([{d:hoy,a:540,b:600,s:0},{d:hoy,a:600,b:660,s:1}])
+ })
+ it('quita solo lo marcado, saltado o sustituido',()=>{
+  const p=pasado()
+  p.log=[{id:0,d:hoy,a:540,b:570,m:30}]
+  expect(sinMarcar(p,manana)).toMatchObject([{a:570,b:600,parts:[{id:0,m:30}]},{a:600,b:660}])
+  p.skips=[{d:hoy,a:600,b:660}]
+  expect(sinMarcar(p,manana)).toHaveLength(1)
+  p.log=[{id:1,d:hoy,a:540,b:600,m:60}]
+  expect(sinMarcar(p,manana)).toEqual([])
+ })
 })

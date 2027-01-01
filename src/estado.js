@@ -11,6 +11,7 @@ export const estado={
  ready: undefined,
  revision: undefined,
  statsRange: undefined,
+ showYesterday: false,
  result: undefined,
  hourHeight: undefined,
  calendarHeight: undefined,
