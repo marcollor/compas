@@ -14,7 +14,7 @@ import {todayView} from './hoy'
 import {budgetRow,cancelPreview,drawSummary,leaveBudget,refreshBudget,subjectFirstPicker,subjectReviewPicker} from './presupuesto'
 import {studyPeriods} from '../planificador/auditoria'
 import {examTime,free} from '../planificador/franjas'
-import {todayKept} from '../planificador/hoy'
+import {sinMarcar,todayKept} from '../planificador/hoy'
 import {provisional} from '../planificador/provisional'
 import {channel,WAIT} from '../planificador/segundo-plano'
 import {share} from '../planificador/recortes'
@@ -97,10 +97,12 @@ function receive(input,error,result){
 function store(input,result){
  result.events=calendarGroups(estado.p,result.blocks)
  result.loggedEvents=loggedGroups()
+ result.missedEvents=missedGroups()
  estado.base=estado.result=result
  estado.plannedInput=input
  keepForecast()
 }
+const missedGroups=()=>calendarGroups(estado.p,sinMarcar(estado.p,todayISO()))
 function loggedGroups(){
  const logs=estado.p.log.map((l,index)=>({...l,index})).sort((a,b)=>a.d.localeCompare(b.d)||a.a-b.a)
  return calendarGroups(estado.p,logs.map(l=>({...l,s:estado.p.tasks.find(t=>t.id===l.id).s,parts:[{id:l.id,m:l.m,real:l.b-l.a,index:l.index}]})))
@@ -112,6 +114,8 @@ function updatePlan(){
   clearTimeout(held)
   calculation.cancel()
   estado.result=estado.base
+  // Un día nuevo puede dejar sesiones sin marcar aunque el plan no haya cambiado.
+  estado.result.missedEvents=missedGroups()
   setShortage.quiet=false
   settle()
   return
@@ -124,6 +128,7 @@ function updatePlan(){
  estado.result=provisional(estado.p,estado.base,planningStart())
  estado.result.events=calendarGroups(estado.p,estado.result.blocks)
  estado.result.loggedEvents=loggedGroups()
+ estado.result.missedEvents=missedGroups()
 }
 export function refreshPlanningDay(){
  if(!workspace.hidden&&!document.hidden&&estado.tab>2&&!popup.open&&!loading.open&&estado.result&&(estado.result.planningStart!==planningStart()||estado.tab===4&&!view.contains(document.activeElement)))render()
@@ -215,7 +220,7 @@ export function render(){
  if(estado.result.dailyLimit&&pending>0){
   const duration=m=>[Math.floor(m/60)?Math.floor(m/60)+' h':'',m%60?m%60+' min':''].filter(Boolean).join(' ')
   notes+='<details class=guide id=dailyGoal><summary>Tope diario · '+duration(estado.result.dailyLimit)+' · Desde el '+label(estado.result.planningStart)+'</summary>'+
-   '<p>Se cuenta el tiempo de estudio, los repasos y las horas registradas. El planificador prueba incrementos de 30 min y compara el reparto diario y los tramos largos. Los días pasados solo conservan el trabajo registrado.</p>'+
+   '<p>Se cuenta el tiempo de estudio, los repasos y las horas registradas. El planificador prueba incrementos de 30 min y compara el reparto diario y los tramos largos. Los días pasados conservan lo registrado y lo que quedó sin marcar.</p>'+
    estado.result.dailySteps.map(step=>'<div>'+(step.limit===estado.result.dailyLimit?'✓ ':'')+duration(step.limit)+' · '+(step.pending?duration(step.pending)+' sin fecha':'Todo programado')+'</div>').join('')+'</details>'
  }
  const runs=[]
@@ -237,11 +242,16 @@ export function render(){
  let list=blocks.filter(b=>b.d===d)
  let logs=estado.result.loggedEvents.filter(l=>l.d===d)
  let available=sum(free({...estado.p,start:estado.result.planningStart,slots:studyPeriods(estado.p).periods}).filter(f=>f.d===d).map(f=>f.b-f.a))
- html+='<section><div class=row><h3'+mark(d)+'>'+label(d)+'</h3>'+h(available-sum(list.map(b=>b.b-b.a)))+' libres</div>'
+ const missed=estado.result.missedEvents.map((b,i)=>({...b,i})).filter(b=>b.d===d)
+ html+='<section><div class=row><h3'+mark(d)+'>'+label(d)+'</h3>'+(missed.length?h(sum(missed.map(b=>b.b-b.a)))+' sin marcar':h(available-sum(list.map(b=>b.b-b.a)))+' libres')+'</div>'
  for(const s of estado.p.subjects.filter(s=>s.end.startsWith(d)))html+='<p class=exam><b>Examen · '+esc(s.name)+'</b> · '+examTime(s)+'</p>'
  estado.p.slots.forEach(([date,a,b],i)=>{if(date===d)html+=btn(clock(a)+' – '+clock(b)+' ✎','slot('+i+')')+' '+btn('Eliminar franja','removeSlot('+i+')')+' '})
  for(const l of logs){
   html+='<p>✓ '+clock(l.a)+' – '+clock(l.b)+' · '+esc(estado.p.subjects[l.s].name+' · '+l.activity+' · '+l.topics.join(' / '))+' · '+h(sum(l.parts.map(x=>x.m)))+' completadas · '+h(sum(l.parts.map(x=>realMinutes(estado.p.log[x.index]))))+' reales '+btn('Corregir','correctLog('+estado.result.loggedEvents.indexOf(l)+')')+'</p>'
+ }
+ for(const m of missed){
+  const where=m.i+',&quot;missedEvents&quot;'
+  html+='<p class=missedRow>Sin marcar · '+clock(m.a)+' – '+clock(m.b)+' · '+esc(estado.p.subjects[m.s].name+' · '+m.activity+' · '+m.topics.join(' / '))+' <button type=button class=manualTool onclick="quickDone('+where+')">✓ Hecha</button> <button type=button class=manualTool onclick="finish('+where+')">A medias</button> <button type=button class=manualTool onclick="studyInstead('+where+')">Hice otra cosa</button></p>'
  }
  for(const rest of estado.result.breaks.filter(x=>x.d===d))html+='<p class=rest>Descanso · '+clock(rest.a)+' – '+clock(rest.b)+'</p>'
  for(let b of list){

@@ -40,3 +40,35 @@ export function stillValid(p: Plan,blocks){
  }
  return out
 }
+// Lo previsto en días ya pasados que sigue sin marcar. El plan lo recoloca
+// desde hoy, pero el calendario lo conserva en su día.
+export function sinMarcar(p: Plan,today: string){
+ const tasks=new Map<any,any>(p.tasks.map(t=>[t.id,t]))
+ const out=[]
+ for(const [d,blocks] of Object.entries<any[]>(p.previsto||{}).sort(([x],[y])=>x.localeCompare(y))){
+  if(d>=today||d<p.start)continue
+  const logs=p.log.filter(l=>l.d===d)
+  const done=new Map<any,number>()
+  for(const l of logs)done.set(l.id,(done.get(l.id)||0)+l.m)
+  const skipped=(p.skips||[]).filter(x=>x.d===d)
+  for(const block of blocks){
+   let a=block.a,run
+   for(const part of block.parts){
+    const start=a,end=a+part.m,task=tasks.get(part.id)
+    a=end
+    if(!task||!p.subjects[task.s])continue
+    const covered=Math.min(part.m,done.get(part.id)||0)
+    done.set(part.id,(done.get(part.id)||0)-covered)
+    const m=part.m-covered
+    if(!m||skipped.some(x=>x.a<end&&x.b>start)||logs.some(l=>l.id!==part.id&&l.a<end&&l.b>start))continue
+    if(!run||run.b!==end-m||run.s!==task.s){
+     run={d,a:end-m,b:end,s:task.s,parts:[]}
+     out.push(run)
+    }
+    run.parts.push({id:part.id,m})
+    run.b=end
+   }
+  }
+ }
+ return out
+}

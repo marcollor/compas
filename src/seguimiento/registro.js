@@ -46,12 +46,12 @@ export function finishBlock(b,credit,actual,after){
   notify('Sesión registrada',true)
  })
 }
-export function finish(i){
- const b=estado.result.events[i]
+export function finish(i,list='events'){
+ const b=estado.result[list][i]
  finishBlock(b,b.b-b.a,b.b-b.a)
 }
-export function quickDone(i){
- const b=estado.result.events[i],problem=recordBlock(b,b.b-b.a,b.b-b.a)
+export function quickDone(i,list='events'){
+ const b=estado.result[list][i],problem=recordBlock(b,b.b-b.a,b.b-b.a)
  if(problem)return alert(problem)
  save()
  notify('Sesión completada · '+estado.p.subjects[b.s].name,true)
@@ -111,11 +111,11 @@ export function unblockDay(d){
 }
 // Study done at any time, even outside the planned availability. It can also
 // take the place of what was already recorded in those hours.
-export function addStudy(){
- studyForm()
+export function addStudy(d){
+ studyForm({d})
 }
-export function studyInstead(i){
- const b=estado.result.events[i]
+export function studyInstead(i,list='events'){
+ const b=estado.result[list][i]
  studyForm({d:b.d,a:b.a,b:b.b,id:b.parts[0].id})
 }
 export function changeLog(i){
@@ -134,8 +134,9 @@ function studyForm({d,a,b,id,replace=[]}={}){
  const list=[...open,...tasks.filter(t=>!open.some(x=>x.id===t.id))]
  const first=list.find(t=>t.id===id)||list[0]
  if(a===undefined){
-  d=today
-  a=Math.max(0,Math.floor((nowMinutes()-60)/15)*15)
+  d??=today
+  // For a past day there is no "now": start in the afternoon.
+  a=d<today?16*60:Math.max(0,Math.floor((nowMinutes()-60)/15)*15)
   b=Math.min(1440,a+(pending(first)>0?Math.min(60,pending(first)):60))
  }
  const option=t=>'<option value="'+t.id+'"'+(t.id===first.id?' selected':'')+'>'+esc(estado.p.subjects[t.s].name+' · '+t.topic+' · '+estado.types[t.type])+' · '+(pending(t)>0?longTime(pending(t))+' pendientes':'completada')+'</option>'

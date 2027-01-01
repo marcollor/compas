@@ -57,6 +57,8 @@ async function recorrer(archivo,ancho,fecha){
   }
  }
  await descargar('exportado json',()=>opcion('Exportar plan'))
+ // previsto (lo de cada día) no existe en la versión de referencia
+ const json=pasos.at(-1);json[1]=json[1].replace(/"previsto":\{.*?\}\]\}\]\},/,'')
  await opcion('Exportar calendario').catch(()=>{})
  if(await page.locator('#popup[open]').count()){await foto('diálogo ics');await descargar('exportado ics',()=>clic('#editor button.on'))}
  await page.reload();await page.locator('.planCard').first().waitFor();await foto('recargado')

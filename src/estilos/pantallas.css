@@ -304,3 +304,4 @@ header#top{display:flex;justify-content:space-between;padding:18px 0;margin-bott
  .meter{grid-template-columns:1fr auto}.meter progress{grid-row:2;grid-column:1/-1}.meter small{grid-row:3;grid-column:1/-1}
  .verdict{grid-template-columns:1fr}
 }
+.yesterdayToggle~h3{margin:14px 0 8px}

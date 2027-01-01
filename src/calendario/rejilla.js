@@ -9,7 +9,7 @@ export function scheduleGrid(start){
  const month=estado.calendarMode==='month'
  const days=Array.from({length:month?42:estado.calendarMode==="three"?3:7},(_,i)=>day(start,i))
  if(month)while(!days.at(-7).startsWith(estado.cursor.slice(0,7)))days.splice(-7)
- const entries=[...estado.result.events.map((b,i)=>({...b,i,logged:false})),...estado.result.loggedEvents.map((b,i)=>({...b,i,logged:true}))]
+ const entries=[...estado.result.events.map((b,i)=>({...b,i,logged:false})),...estado.result.loggedEvents.map((b,i)=>({...b,i,logged:true})),...estado.result.missedEvents.map((b,i)=>({...b,i,missed:true}))]
  .filter(x=>days.includes(x.d)).sort((a,b)=>a.a-b.a)
  const first=Math.max(0,Math.min(7,...entries.map(x=>Math.floor(x.a/60)-1)))
  const last=Math.min(24,Math.max(21,...entries.map(x=>Math.ceil(x.b/60)+1)))
@@ -28,8 +28,8 @@ export function scheduleGrid(start){
  const lines=month?3:entryLines((x.b-x.a)/60,estado.calendarHeight)
  const initials=esc(estado.p.subjects[x.s].name.split(/\s+/).filter(w=>/^[A-ZÁÉÍÓÚÑ]/.test(w)).map(w=>w[0]).join(''))
  const caption=(month?clock(x.a)+' ':'<span class=initials '+(lines===1?'':'hidden')+'>'+initials+' · </span>')+activity
- const detail=time+' · '+name+' · '+activity+' · '+topics
- return '<button class="entry '+(x.logged?'logged':'')+'" title="'+detail+'" aria-label="'+detail+'" style="--ink:'+ink+';--tint:'+tint+';--begin:'+(x.a/60-first)+';--length:'+(x.b-x.a)/60+';--lines:'+lines+'" onclick="inspectEntry('+x.i+','+x.logged+','+x.a+')"><span class=caption><b>'+(x.logged?'✓ ':'')+caption+'</b><span>'+name+'</span>'+(month?'':'<span class=entryTime '+(lines<4?'hidden':'')+'>'+time+'</span>')+topics+'</span></button>'
+ const detail=(x.missed?'Sin marcar · ':'')+time+' · '+name+' · '+activity+' · '+topics
+ return '<button class="entry '+(x.logged?'logged':x.missed?'missed':'')+'" title="'+detail+'" aria-label="'+detail+'" style="--ink:'+ink+';--tint:'+tint+';--begin:'+(x.a/60-first)+';--length:'+(x.b-x.a)/60+';--lines:'+lines+'" onclick="inspectEntry('+x.i+','+(x.missed?'&quot;missed&quot;':x.logged)+','+x.a+')"><span class=caption><b>'+(x.logged?'✓ ':'')+caption+'</b><span>'+name+'</span>'+(month?'':'<span class=entryTime '+(lines<4?'hidden':'')+'>'+time+'</span>')+topics+'</span></button>'
  }
  let html='<section class="planner schedule"><div class=agenda><div class=cal style="--hour:'+estado.calendarHeight+'px;grid-template-columns:'+(month?'':'55px ')+'repeat('+(month?7:days.length)+',minmax(0,1fr))">'
  if(month){
