@@ -8,7 +8,7 @@ const raiz=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const datos=f=>path.join(raiz,'pruebas/datos',f)
 // La versión de referencia replanifica hoy con cada cambio; se compara sin fijarlo.
 const ejemplo={name:'plan-ejemplo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...JSON.parse(fs.readFileSync(datos('plan-ejemplo.json'))),fijarHoy:false}))}
-const browser=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'})
+const browser=await chromium.launch(process.env.CHROME_CHANNEL==='bundled'?{}:{channel:process.env.CHROME_CHANNEL||'chrome'})
 
 async function recorrer(archivo,ancho,fecha){
  const context=await browser.newContext({viewport:{width:ancho,height:900},locale:'es-ES',timezoneId:'Europe/Madrid',acceptDownloads:true})
